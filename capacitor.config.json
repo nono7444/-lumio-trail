@@ -1,0 +1,12 @@
+{
+  "appId": "lol.wawanono.lumiotrail",
+  "appName": "Lumio Trail",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0c0d0d"
+  },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  }
+}

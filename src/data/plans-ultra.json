@@ -1,0 +1,134 @@
+{
+  "format": "ultra",
+  "titre": "Format ultra > 80 km — 27 semaines",
+  "blocs": ["D","D","D","R","D","D","D","R","S","S","S","R","S","S","S","R","S","S","S","R","S","S","R","S","A","A","C"],
+  "semaines": [
+    { "n": 1, "bloc": "D", "jours": [
+      { "c": "I", "contenu": "25-35' footing RE5/7 + IT 1' RE7/8 / 1'30 RE4/5 + 10' RTC", "niv": ["8-10×1', r 1'30", "10-12×1', r 1'30", "12-15×1', r 1'30"], "re": "7-8", "recup": "1-2 j" },
+      { "c": "R", "contenu": "30-40' footing RE5/7 + renfo", "fiches": [["R1","R2"],["R1","R2"],["R1","R2"]] },
+      { "c": "S", "contenu": "30-35' footing RE5/7 + IT sur parcours plat + 10' RTC", "niv": ["(option) 4-5×4', r 2' RE4/5", "(option) 5-6×4', r 1'30 RE4/5", "8-10×4', r 1' RE4/5"], "re": "7-8", "recup": "2-3 j" },
+      { "c": "E", "contenu": "Sortie longue, allure footing RE5/7", "niv": ["1h15 nature", "1h30 nature", "1h45 nature"], "re": "5-7" } ] },
+    { "n": 2, "bloc": "D", "jours": [
+      { "c": "I", "contenu": "30-35' footing RE5/7 + IT mixte + 10' RTC", "niv": ["2×30\" RE8/9 (r 1' RE4/5) + 2×4' RE7/8 (r 2') + 2×2' RE8/9 (r 1')", "2×30\" + 3×4' + 2×2' (mêmes récups)", "2×30\" + 3-4×4' + 2-3×2' (mêmes récups)"], "re": "7-9", "recup": "2-3 j" },
+      { "c": "R", "contenu": "30-45' footing RE5/7 + renfo", "fiches": [["R1","R2"],["R1","R2"],["R1","R2"]] },
+      { "c": "S", "contenu": "30-40' footing RE5/7 + IT sur parcours plat + 10' RTC", "niv": ["(option) 2-3×6', r 3' RE4/5", "(option) 2-3×8', r 2' RE4/5", "2-3×12', r 2' RE4/5"], "re": "6-8", "recup": "2-3 j" },
+      { "c": "E", "contenu": "Sortie longue mixte route-sentiers RE5/7", "niv": ["1h30", "1h45", "2h"], "re": "5-7" } ] },
+    { "n": 3, "bloc": "D", "jours": [
+      { "c": "I", "contenu": "30-40' footing RE5/7 + IT sur parcours plat + 10' RTC", "niv": ["6×1' r 1' + 3×2' r 2' (récup RE4/5)", "8×1' r 1' + 4×2' r 2'", "10×1' r 1' + 5×2' r 1'"], "re": "7-8", "recup": "1-2 j" },
+      { "c": "R", "contenu": "35-45' footing RE5/7 + renfo", "fiches": [["R1","R2"],["R1","R2"],["R1","R2"]] },
+      { "c": "S", "contenu": "30-35' footing RE5/7 + IT en pyramide sur parcours plat en nature + 10' RTC", "niv": ["(option) 2'+4'+6'+4'+2', r 1' RE4/5", "(option) 2'+4'+8'+4'+2', r 1'", "2'+4'+6'+8'+6'+4'+2', r 1'"], "re": "7-9", "recup": "2-3 j" },
+      { "c": "E", "contenu": "Sortie longue mixte route-sentiers RE5/7", "niv": ["1h45", "2h", "2h15"], "re": "5-7" } ] },
+    { "n": 4, "bloc": "R", "jours": [
+      { "c": "E", "contenu": "Vélo ou footing souple, route ou sentier plat RE5/6", "tous": "1h30-2h vélo ou 45'-1h footing" },
+      { "c": "I", "contenu": "30-35' footing RE4/5 + IT court en nature RE7/8 + 10' RTC", "niv": ["3-4×4-5' de 15\"/15\" (RE7/8 / RE5/6)", "3-4×5-6' de 15\"/15\"", "3-4×6-8' de 20\"/20\""], "re": "7-8", "recup": "1-2 j" },
+      { "c": "E", "contenu": "Vélo ou footing souple RE5/6", "tous": "2h-3h vélo ou 1h-1h30 footing" } ] },
+    { "n": 5, "bloc": "D", "sousTitre": "Développement Jerk", "jours": [
+      { "c": "I", "contenu": "25-35' footing RE5/7 + IT en mode Jerk RE7/8 + 10' RTC", "niv": ["2×(5-6×1'), r 1' active RE5/6, 4' footing facile entre séries", "2×(6-7×1'), r 45\", 3' entre séries", "2×(8-10×1'), r 30\", 3' entre séries"], "ficheLiee": "I5", "re": "7-8", "recup": "1-2 j" },
+      { "c": "R", "contenu": "35-40' footing RE5/7 + renfo et/ou salle", "fiches": [["R1","R2"],["R1","R2"],["R1","R2"]] },
+      { "c": "S", "contenu": "30-35' footing RE5/7 + IT en mode Jerk RE7/8 + 10' RTC", "niv": ["(option) 5-6×3', r 2' RE5/6", "(option) 6-8×3', r 1'30 RE5/7", "8-10×3', r 1' RE6/7"], "re": "7-8", "recup": "2-3 j" },
+      { "c": "E", "contenu": "Sortie longue, allure footing RE6/7", "niv": ["1h15-1h20 nature", "1h20-1h30 nature", "1h20-1h30 nature"], "re": "6-7" } ] },
+    { "n": 6, "bloc": "D", "sousTitre": "Développement Jerk", "jours": [
+      { "c": "I", "contenu": "25-35' footing RE5/7 + IT en mode Jerk RE7/8 + 10' RTC", "niv": ["2×(3-4×2'), r 2' active, 4' footing facile entre séries", "2×(4-6×2'), r 1'30, 3' entre séries", "2×(6-8×2'), r 1', 2' entre séries"], "ficheLiee": "I5", "re": "7-8", "recup": "1-2 j" },
+      { "c": "R", "contenu": "30-45' footing RE5/7 + renfo", "fiches": [["R1","R2"],["R1","R2"],["R1","R2"]] },
+      { "c": "S", "contenu": "30-40' footing RE5/7 + IT en mode Jerk RE7/8 + 10' RTC", "niv": ["(option) 3-4×4', r 2' footing actif RE5/6", "(option) 5-6×4', r 2' RE5/7", "7-8×4', r 1' RE6/7"], "re": "6-8", "recup": "2-3 j" },
+      { "c": "E", "contenu": "Sortie longue mixte route-sentiers, parcours vallonné RE5/7", "niv": ["1h20-1h30", "1h30-1h40", "1h30-2h"], "re": "5-7" } ] },
+    { "n": 7, "bloc": "D", "sousTitre": "Développement Jerk", "jours": [
+      { "c": "I", "contenu": "30-35' footing RE5/7 + IT Jerk en pyramide RE8/9 + 10' RTC", "niv": ["2 séries de (30\"+45\"+1'+1'30), r 1' active RE5/6, 3' footing entre séries", "2-3 séries de (30\"+45\"+1'+1'30+1'+45\"+30\"), r 1' RE6/7, 2' entre séries", "3-4 séries de (30\"+45\"+1'+1'30+1'+45\"+30\"), r 1' RE6/7, 2' entre séries"], "re": "7-8", "recup": "1-2 j" },
+      { "c": "R", "contenu": "35-45' footing RE5/7 + renfo", "fiches": [["R1","R2"],["R1","R2"],["R1","R2"]] },
+      { "c": "S", "contenu": "30-35' footing RE5/7 + IT Jerk en pyramide RE7/8 + 10' RTC", "niv": ["(option) 4'+6'+8'+2', r 2' active RE5/6", "(option) 4'+6'+8'+12', r 2'", "4'+6'+8'+10'+12', r 2'"], "re": "7-8", "recup": "2-3 j" },
+      { "c": "E", "contenu": "Sortie longue mixte route-sentiers, parcours plat RE5/7", "niv": ["2h-2h30", "2h15-2h45", "2h30-3h"], "re": "5-7" } ] },
+    { "n": 8, "bloc": "R", "jours": [
+      { "c": "E", "contenu": "Vélo ou footing souple, route ou sentier plat RE5/6", "tous": "1h30 vélo ou 1h footing", "re": "4-5" },
+      { "c": "I", "contenu": "30-35' footing RE4/5 + côtes courtes (5-10 %) RE8/10 + 10' RTC", "niv": ["7-8 côtes de 30\" RE8/9", "10-12 côtes de 30\"", "12-15 côtes de 30\""], "recupSerie": "Descente facile RE4/5", "re": "7-8", "recup": "1-2 j" },
+      { "c": "E", "contenu": "Vélo ou footing souple RE5/6", "tous": "1h30 vélo ou 1h footing", "re": "5-6" } ] },
+    { "n": 9, "bloc": "S", "jours": [
+      { "c": "I", "contenu": "30-35' footing RE5/6 + Myo Cross Max en côte 5-10 % RE8/9 + 10' RTC", "niv": ["6-8×1', récup descente + 30\" chaise en bas", "8-10×1' + 45\" chaise", "2 séries de 6-7×1' + 1' chaise, 3' entre séries"], "ficheLiee": "I2", "re": "8-9", "recup": "1-2 j" },
+      { "c": "R", "contenu": "30-40' footing RE5/7 + renfo", "fiches": [["R5","R6"],["R3","R4","R5"],["R3","R4","R5"]] },
+      { "c": "S", "contenu": "30-35' footing RE4/5 + IT côte longue ou vallonné RE7/9 + 10' RTC", "niv": ["(option) 3-4×4'", "(option) 5-6×4'", "7-8×4'"], "recupSerie": "Descente complète RE5/6", "re": "7-9", "recup": "2-3 j" },
+      { "c": "E", "contenu": "Sortie longue sentiers, montagne ou vallonné RE5/6", "niv": ["2h30-3h (montagne : 500 m D+ mini)", "3h-4h (1000 m D+)", "4h-5h (1200 m D+)"], "re": "5-7" } ] },
+    { "n": 10, "bloc": "S", "jours": [
+      { "c": "I", "contenu": "30-35' footing + Jerk en côte, 40\" d'effort RE8/9, récup progressive en descente + 10' RTC", "niv": ["9 côtes : récup 1'15 ×3, puis 1' ×3, puis très vite ×3", "12 côtes : récup 1' ×4, puis 45\" ×3, puis très vite ×4", "15 côtes : récup 1' ×5, puis 45\" ×5, puis très vite ×5"], "ficheLiee": "I3", "re": "8-9", "recup": "1-2 j" },
+      { "c": "R", "contenu": "30-45' footing RE6/7 + renfo", "fiches": [["R5","R6"],["R3","R4","R5"],["R3","R4","R5"]] },
+      { "c": "S", "contenu": "40' footing RE4/5 + IT côte longue ou vallonné RE7/9 + 10' RTC", "niv": ["(option) 2-3×6'", "(option) 4-5×6'", "5-6×6'"], "recupSerie": "Descente complète RE5/6", "re": "7-9", "recup": "2-3 j" },
+      { "c": "E", "contenu": "Sortie longue sentiers RE5/6", "niv": ["3h-4h (montagne : 700 m D+ mini)", "4h-5h (800 m D+)", "4h-6h (1000 m D+)"], "re": "5-6" } ] },
+    { "n": 11, "bloc": "S", "jours": [
+      { "c": "I", "contenu": "35-45' footing RE4/5 + IT côte longue RE7/9 + 15' RTC", "niv": ["5-6×1'30, récup descente RE4/5", "6-8×1'30, récup RE4/6", "8-12×1'30, récup RE4/6"], "re": "7-9", "recup": "2-3 j" },
+      { "c": "R", "contenu": "30-45' footing RE5/6 + renfo", "fiches": [["R5","R6"],["R3","R4","R5"],["R3","R4","R5"]] },
+      { "c": "S", "contenu": "20-35' footing + IT côte longue en pyramide RE7/9 + 10' RTC", "niv": ["(option) 5' RE7/8 + 10' RE7/8 + 15' RE7/9", "(option) 5' RE7/9 + 10' RE7/8 + 15' RE7/8 + 5' RE7/9", "5' RE7/9 + 10' RE7/8 + 20' RE7/8 + 5' RE7/9"], "recupSerie": "Descente souple RE5/6", "re": "7-9", "recup": "2-3 j" },
+      { "c": "E", "contenu": "Sortie longue mixte route-sentiers RE5/7", "niv": ["1h30-2h", "2h-2h30", "2h30-3h"], "re": "5-7" } ] },
+    { "n": 12, "bloc": "R", "jours": [
+      { "c": "E", "contenu": "Vélo ou footing souple, facile et relâché RE5/7", "tous": "2h vélo ou 1h footing", "re": "4-5" },
+      { "c": "I", "contenu": "35' footing RE4/5 + côtes courtes (5-10 %) RE9/10 + 10' RTC", "niv": ["5-7 côtes de 40\"", "7-10 côtes de 40\"", "10-12 côtes de 40\""], "recupSerie": "Descente RE4/5", "re": "7-8", "recup": "1-2 j" },
+      { "c": "E", "contenu": "Vélo ou footing souple RE5/7", "tous": "3h vélo ou 1h30 footing", "re": "4-5" } ] },
+    { "n": 13, "bloc": "S", "jours": [
+      { "c": "I", "contenu": "30-35' footing RE5/6 + Myo Cross Max en côte très pentue ou escaliers (15-20 %) RE8/9 + 10' RTC", "niv": ["6-7×1', récup descente + 45\" chaise", "8-10×1' + 1' chaise", "10-12×1' + 1' chaise"], "ficheLiee": "I2", "re": "8-9", "recup": "1-2 j" },
+      { "c": "R", "contenu": "30-40' footing RE5/7 + renfo", "fiches": [["R5","R6"],["R3","R4","R5"],["R3","R4","R5"]] },
+      { "c": "S", "contenu": "30-35' footing RE4/5 + IT côte longue ou vallonné RE7/9 + 10' RTC", "niv": ["(option) 3-4×5'", "(option) 4-5×5'", "6-7×5'"], "recupSerie": "Descente complète RE5/6", "re": "7-9", "recup": "2-3 j" },
+      { "c": "E", "contenu": "Sortie longue sentiers, montagne ou vallonné RE5/6", "niv": ["2h30-3h (500 m D+ mini)", "3h-4h (1000 m D+)", "4h-5h (1200 m D+)"], "re": "5-7" } ] },
+    { "n": 14, "bloc": "S", "jours": [
+      { "c": "I", "contenu": "35-40' footing + Jerk en côte, 40\" RE8/9, récup progressive en descente + 10' RTC", "niv": ["9 côtes : 1'15 ×3, 1' ×3, très vite ×3", "12 côtes : 1' ×4, 45\" ×3, très vite ×4", "15 côtes : 1' ×5, 45\" ×5, très vite ×5"], "ficheLiee": "I3", "re": "8-9", "recup": "1-2 j" },
+      { "c": "R", "contenu": "30-45' footing RE6/7 + renfo", "fiches": [["R5","R6"],["R3","R4","R5"],["R3","R4","R5"]] },
+      { "c": "S", "contenu": "30-35' footing RE4/5 + IT côte longue ou vallonné RE7/9 + 10' RTC", "niv": ["(option) 2-3×7'", "(option) 2-3×8'", "3×10'"], "recupSerie": "Descente complète RE5/6", "re": "7-9", "recup": "2-3 j" },
+      { "c": "E", "contenu": "Sortie longue sentiers RE5/6", "niv": ["3h-4h (700 m D+ mini)", "4h-5h (800 m D+)", "4h-6h (1000 m D+)"], "re": "5-6" } ] },
+    { "n": 15, "bloc": "S", "jours": [
+      { "c": "I", "contenu": "35-45' footing RE4/5 + IT côte longue RE7/9 + 15' RTC", "niv": ["5-6×2', récup descente RE4/5", "6-8×2', récup RE4/6", "8-10×2', récup RE4/6"], "re": "7-9", "recup": "2-3 j" },
+      { "c": "R", "contenu": "30-45' footing RE5/6 + renfo", "fiches": [["R5","R6"],["R3","R4","R5"],["R3","R4","R5"]] },
+      { "c": "S", "contenu": "20-35' footing + IT côte longue en pyramide RE7/9 + 10' RTC", "niv": ["(option) 4' RE7/9 + 8' RE7/8 + 12' RE8/9", "(option) 4' RE7/9 + 8' RE7/8 + 12' RE7/8 + 4' RE8/9", "4' RE7/9 + 8' RE7/8 + 12' RE7/8 + 8' RE7/8 + 4' RE8/9"], "recupSerie": "Descente souple RE5/6", "re": "7-9", "recup": "2-3 j" },
+      { "c": "E", "contenu": "Sortie longue mixte route-sentiers RE5/7", "niv": ["2h", "2h30", "2h30-3h"], "re": "5-7" } ] },
+    { "n": 16, "bloc": "R", "jours": [
+      { "c": "E", "contenu": "Vélo ou footing souple, facile et relâché RE5/7", "tous": "2h vélo ou 1h footing", "re": "4-5" },
+      { "c": "I", "contenu": "30-35' footing RE4/5 + IT courte en nature (15\" ou 10\" RE7/8 / même durée RE5/6) + 10' RTC", "niv": ["3×5' de 15\"/15\"", "3×8' de 15\"/15\"", "3×10' de 10\"/10\""], "re": "7-8", "recup": "1-2 j" },
+      { "c": "E", "contenu": "Vélo ou footing souple RE5/7", "tous": "2h vélo ou 1h30 footing", "re": "5-6" } ] },
+    { "n": 17, "bloc": "S", "jours": [
+      { "c": "I", "contenu": "35-40' footing RE5/6 + Jerk en pyramide RE8/9 + 10' RTC", "niv": ["6×30\" + 4×1' + 2×1'30", "6×30\" + 6×1' + 4×1'30", "6×30\" + 6×1' + 6×1'30"], "recupSerie": "1' RE6/7", "re": "8-9", "recup": "1-2 j" },
+      { "c": "R", "contenu": "30-45' footing RE6/7 + renfo", "fiches": [["R1","R2","R3"],["R1","R2","R3","R4"],["R1","R2","R3","R4"]] },
+      { "c": "S", "contenu": "40' footing RE4/5 + IT côte longue en pyramide ou vallonné RE7/9 + 10' RTC", "niv": ["2-3×(3'/2'/1')", "4-5×(3'/2'/1')", "5-6×(3'/2'/1')"], "recupSerie": "Descente facile, 3' RE4/5 entre séries", "re": "7-9", "recup": "2-3 j" },
+      { "c": "E", "contenu": "Sortie longue sentiers, en montagne si possible RE5/7", "niv": ["2h-3h (600 m D+ mini)", "3h-5h (800 m D+)", "3h-6h (1200 m D+)"], "re": "5-7" } ] },
+    { "n": 18, "bloc": "S", "jours": [
+      { "c": "I", "contenu": "35-40' footing + Jerk en côte, 40\" RE8/9, récup progressive en descente + 10' RTC", "niv": ["9 côtes : 1'15 ×3, 1' ×3, très vite ×3", "12 côtes : 1' ×4, 45\" ×3, très vite ×4", "15 côtes : 1' ×5, 45\" ×5, très vite ×5"], "ficheLiee": "I3", "re": "8-9", "recup": "1-2 j" },
+      { "c": "R", "contenu": "35-45' footing RE5/6 + renfo", "fiches": [["R1","R2","R3"],["R1","R2","R3","R4"],["R1","R2","R3","R4"]] },
+      { "c": "S", "contenu": "25-35' footing RE4/5 + IT côte longue ou vallonné RE7/9 + 10' RTC", "niv": ["2-3×6'", "3-4×6'", "4-5×6'"], "recupSerie": "Descente complète, assez vite RE6/7", "re": "7-9", "recup": "Enchaîné avec la sortie longue du lendemain" },
+      { "c": "E", "contenu": "Sortie longue mixte route-sentiers RE5/7", "niv": ["1h30-2h", "2h-2h30", "2h-3h"], "re": "5-7" } ] },
+    { "n": 19, "bloc": "S", "jours": [
+      { "c": "I", "contenu": "35-45' footing RE4/5 + IT côte longue + 15' RTC", "niv": ["5-6×2'", "6-8×2'", "8-10×2'"], "recupSerie": "Descente facile RE5/6", "re": "8-9", "recup": "2-3 j" },
+      { "c": "R", "contenu": "40-45' footing RE5/6 + renfo", "fiches": [["R1","R2","R3"],["R1","R2","R3","R4"],["R1","R2","R3","R4"]] },
+      { "c": "S", "contenu": "20-35' footing + IT côte longue en pyramide ou vallonné RE7/9 + 10' RTC", "niv": ["(option) 2×10', récup descente rapide RE6/7 ou 5' footing RE4/5", "(option) 3×10', récup idem ou 5' footing", "3×12', récup idem ou 4' footing"], "re": "7-9", "recup": "Enchaîné avec la sortie longue du lendemain" },
+      { "c": "E", "contenu": "Sortie longue sentiers, en montagne si possible RE5/7", "niv": ["3h-4h (800 m D+ mini)", "4h-6h (1000 m D+)", "6h-8h (1500 m D+)"], "re": "5-7" } ] },
+    { "n": 20, "bloc": "R", "jours": [
+      { "c": "E", "contenu": "Vélo ou footing souple RE5/6", "tous": "1h vélo ou 30-40' footing", "re": "4-5" },
+      { "c": "I", "contenu": "35' footing + IT 20\" RE7/8 / 20\" RE4/5 + 10' RTC", "niv": ["8-10×30\"/30\"", "10-12×1'/30\"", "8-10×1'/30\""], "re": "6-8", "recup": "1-2 j" },
+      { "c": "E", "contenu": "Vélo ou footing souple RE5/7", "tous": "2h vélo ou 1h footing", "re": "5-6" } ] },
+    { "n": 21, "bloc": "S", "jours": [
+      { "c": "I", "contenu": "35-40' footing RE4/5 + Jerk + 10' RTC", "niv": ["2×(3-4×1'30) RE7/8, r 2', 3' RE4/5 entre séries", "3×(5-7×1'30) RE8/9, r 1', 3' entre séries", "2×(4-5×1'30) RE7/8, r 1'30, 3' entre séries"], "re": "8-9", "recup": "2-3 j" },
+      { "c": "R", "contenu": "30-45' footing RE6/7 + renfo", "fiches": [["R1","R2","R3"],["R1","R2","R3","R4"],["R1","R2","R3","R4"]] },
+      { "c": "S", "contenu": "40' footing RE4/5 + IT côte longue ou vallonné RE7/9 + 10' RTC", "niv": ["(option) 2 montées de 8' RE7/8", "(option) 3 montées de 8' RE7/8", "4 montées de 8' RE7/9"], "recupSerie": "Descente complète RE5/6, ou 3' RE4/5 si vallonné", "re": "7-9" },
+      { "c": "E", "contenu": "Sortie longue mixte route-sentiers RE5/6", "niv": ["1h30-1h45", "1h45-2h", "2h-2h30"], "re": "5-6" } ] },
+    { "n": 22, "bloc": "S", "jours": [
+      { "c": "I", "contenu": "35-45' footing RE5/6 + Jerk sur parcours vallonné RE7/9 + 10' RTC", "niv": ["4-6×3', r 2' RE6/7", "7-8×3', r 1'30", "8-10×3', r 1'"], "re": "7-9", "recup": "2-3 j" },
+      { "c": "R", "contenu": "35-45' footing RE5/6 + renfo", "fiches": [["R1","R2","R3"],["R1","R2","R3","R4"],["R1","R2","R3","R4"]] },
+      { "c": "S", "contenu": "20-35' footing + IT côte longue ou vallonné RE7/9 + 10' RTC", "niv": ["(option) 2-3×15', récup descente rapide ou 5' footing facile RE4/5", "(option) 2-3×20', récup idem ou 4' footing", "2-3×25', récup idem ou 3' footing"], "re": "7-9", "recup": "Enchaîné avec la sortie longue du lendemain" },
+      { "c": "E", "contenu": "Sortie longue sentiers, en montagne si possible RE5/7", "niv": ["2h-3h (500 m D+ mini)", "3h-4h (800 m D+)", "3h-4h (1000 m D+)"], "re": "5-7" } ] },
+    { "n": 23, "bloc": "R", "jours": [
+      { "c": "E", "contenu": "Vélo ou footing souple, facile et relâché RE5/7", "tous": "1h30-2h vélo ou 45'-1h footing", "re": "5-6" },
+      { "c": "I", "contenu": "35' footing RE4/5 + IT en nature + 10' RTC", "niv": ["2×(5-6×30\")", "2×(6-8×30\")", "2×(8-10×30\")"], "recupSerie": "1' RE5/6, 4' footing RE4/5 entre les 2 séries", "re": "7-8", "recup": "1-2 j" },
+      { "c": "E", "contenu": "Vélo ou footing souple RE5/7", "tous": "2h vélo ou 1h footing", "re": "5-6" } ] },
+    { "n": 24, "bloc": "S", "jours": [
+      { "c": "I", "contenu": "35' footing + IT 30\" RE7/8 / 30\" RE4/5 + 10' RTC", "niv": ["10-12×30\"/30\"", "12-15×30\"/30\"", "15-20×30\"/30\""], "re": "7-8", "recup": "1-2 j" },
+      { "c": "R", "contenu": "45-50' footing RE5/6 + renfo", "fiches": [["R1","R2","R5"],["R1","R2","R5"],["R1","R2","R5"]] },
+      { "c": "S", "contenu": "35' footing + IT côte ou vallonné en pyramide montante + 10' RTC", "niv": ["(option) 5' RE7/8 + 7' RE7/8 + 10' RE8/9", "(option) 5' RE7/8 + 10' RE7/8 + 15' RE8/9", "5' RE7/8 + 10' RE7/8 + 20' RE8/9"], "recupSerie": "Descente complète ou 3' RE5/6", "re": "7-9", "recup": "Enchaîné avec la sortie longue du lendemain" },
+      { "c": "E", "contenu": "Sortie longue sentiers, avec dénivelé si possible RE5/7", "niv": ["5h-7h (1200 m D+ mini)", "5h-7h (1500 m D+)", "6h-8h (2000 m D+)"], "re": "5-7" } ] },
+    { "n": 25, "bloc": "A", "jours": [
+      { "c": "I", "contenu": "35-40' footing RE5/6 + Jerk + 10' RTC", "niv": ["3-4 séries de (2' RE7/8 + 1' RE8/9)", "3-4 séries de (3' RE7/8 + 1' RE8/9)", "4-5 séries de (3' RE7/8 + 1' RE8/9)"], "recupSerie": "1' RE6/7, 2' de footing facile entre séries", "re": "7-9", "recup": "1-2 j" },
+      { "c": "R", "contenu": "40-45' footing RE6/7 + renfo", "fiches": [["R1","R2","R5"],["R1","R2","R5"],["R1","R2","R5"]] },
+      { "c": "S", "contenu": "35' footing RE4/5 + IT côte ou vallonné en pyramide montante + 10' RTC", "niv": ["5' RE7/8 + 10' RE7/8 + 15' RE7/9", "5' RE7/8 + 10' RE7/8 + 20' RE7/9", "10' RE7/8 + 20' RE7/9 + 10' RE8/9"], "recupSerie": "Descente souple ou 3' footing RE4/5", "re": "7-9", "recup": "Enchaîné avec la sortie longue du lendemain" },
+      { "c": "E", "contenu": "Sortie longue sentiers, en montagne si possible RE5/7", "niv": ["3h-4h (600 m D+ mini)", "3h-4h (800 m D+)", "3h-5h (1200 m D+)"], "re": "5-7" } ] },
+    { "n": 26, "bloc": "A", "jours": [
+      { "c": "I", "contenu": "35-45' footing RE4/5 + IT en nature en pyramide (30\" RE7/8, 45\" RE7/8, 1' RE7/8, 45\" RE8/9, 30\" RE9/10) + 15' RTC", "niv": ["2 séries", "3 séries", "4 séries"], "recupSerie": "1' footing RE5/6 entre les reps, 3' RE4/5 entre les séries", "re": "7-10", "recup": "1-2 j" },
+      { "c": "S", "contenu": "30-35' footing RE4/5 + IT au seuil en nature RE6/7, allure type marathon + 10' RTC", "niv": ["(option) 2×7', r 4' footing", "(option) 2×10', r 3'", "2×12', r 3'"], "re": "6-7", "recup": "3-4 j" },
+      { "c": "E", "contenu": "Sortie longue route ou sentier plat RE5/6", "niv": ["45'-1h", "1h-1h15", "1h15-1h30"], "re": "5-6" } ] },
+    { "n": 27, "bloc": "C", "jours": [
+      { "c": "E", "contenu": "Vélo ou footing souple RE5/6", "tous": "1h vélo ou 30' footing", "re": "4-5" },
+      { "c": "I", "contenu": "35' footing + IT 30\" RE7/8 / 30\" RE4/5 + 10' RTC", "niv": ["6-8×30\"/30\"", "10×30\"/30\"", "10-12×30\"/30\""], "re": "6-7", "recup": "4-5 j avant la course" },
+      { "c": "C", "contenu": "Ultra-trail objectif" } ] }
+  ]
+}

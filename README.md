@@ -1,1 +1,38 @@
-# -lumio-trail
+# Lumio Trail
+
+Appli iPhone (React + Capacitor) de préparation trail pour Norman et son frère, basée sur les plans du livre *Trail ! Tome 2* (É. Lacroix) et corrigée par les études récentes.
+
+## Ce qu'il y a dedans
+- **Profil** : poids, taille, expérience, blessures passées, kettlebell, jours dispo → niveau proposé (Initié / Expert / Performer).
+- **Objectif** : nom, date, distance, D+ → plan Court (12 sem.), Long (27 sem.) ou Ultra (27 sem.) du livre, daté et placé sur tes jours. Course proche : on démarre plus loin dans le plan ; course lointaine : semaines de préparation générale avant.
+- **Planning** façon Run Motion : semaines, blocs, séances détaillées (échauffement / corps / retour au calme), **déplacement** (appui long + glisser, ou bouton « Déplacer ») avec alertes du livre (pas 2 séances dures d'affilée, charge qui monte trop).
+- **Douleur / blessure** : ≤ 3/10 → séances allégées 2 semaines ; > 3/10 → vélo / natation + renfo doux ; guérison → reprise marche-course.
+- **Exercices** : 6 fiches renfo du livre + version kettlebell, force kettlebell, mobilité, séances spéciales (Myo Cross Max, Jerk…), avec vidéos 3D.
+- **Nutrition** : glucides par jour selon le poids, plan de course (g/h, eau, sodium).
+- **Équipe** : programme du frère, messages, bravos (via le serveur Lumio).
+- **COROS** : export des séances vers intervals.icu, qui les envoie au calendrier COROS.
+- **Sauvegarde** : sur le téléphone + sur le serveur Lumio (compte Jellyfin) → ton plan te suit partout.
+
+## Compiler
+1. Pousse sur `main` du dépôt `nono7444/-lumio-trail`.
+2. Onglet **Actions** : la compilation démarre (~10 min).
+3. FlareStore : `https://github.com/nono7444/-lumio-trail/releases/latest/download/altstore.json`
+
+## Serveur
+Le module `/api/trail/*` est dans `server/lumio/server.js` du dépôt `nono7444/lumio` (version 3.174.0). Données dans `/data/trail.json`.
+
+## Tester sur ordinateur
+```bash
+npm install
+npm run dev
+npm run check   # vérifie les plans générés
+```
+
+## Refaire les vidéos 3D (Blender)
+```bash
+pip install bpy
+node scripts/export-frames.mjs [ids]
+python3 scripts/blender/render.py [ids]
+./scripts/blender/encode.sh
+```
+Mouvements dans `src/anim/library.js`.

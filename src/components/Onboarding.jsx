@@ -1,0 +1,166 @@
+import { useState } from 'react';
+import { Field, Icon, Seg } from './ui.jsx';
+import { FORMATS, INJURY_ZONES, LEVELS, formatFor, suggestLevel } from '../data/knowledge.js';
+import { DAY_NAMES, addDays, today } from '../lib/plan.js';
+
+const STEPS = ['profil', 'experience', 'blessures', 'semaine', 'objectif', 'niveau'];
+
+export const emptyProfile = {
+  name: '', age: '', sex: 'h', weight: '', height: '',
+  years: '', sessionsPerWeek: '3', weeklyKm: '', longestKm: '', longestHours: '', wantsPerf: false,
+  pastInjuries: [], kb: '12', days: [1, 3, 5, 6], longDay: 5, level: null,
+};
+
+export function GoalForm({ goal, setGoal }) {
+  const fmt = formatFor(goal.distance);
+  return (
+    <>
+      <div className="card">
+        <Field label="Nom de la course"><input value={goal.name} placeholder="Maxi Race" onChange={(e) => setGoal({ ...goal, name: e.target.value })} /></Field>
+        <Field label="Date"><input type="date" value={goal.date} min={addDays(today(), 7)} onChange={(e) => setGoal({ ...goal, date: e.target.value })} /></Field>
+      </div>
+      <div className="card">
+        <div className="row2">
+          <Field label="Distance (km)"><input inputMode="decimal" value={goal.distance} onChange={(e) => setGoal({ ...goal, distance: e.target.value })} /></Field>
+          <Field label="Dénivelé + (m)"><input inputMode="numeric" value={goal.dplus} onChange={(e) => setGoal({ ...goal, dplus: e.target.value })} /></Field>
+        </div>
+        {goal.distance ? <p className="muted small">Format du livre : <b>{FORMATS[fmt].label}</b> ({FORMATS[fmt].range}, plan de {FORMATS[fmt].weeks} semaines)</p> : null}
+      </div>
+      <div className="card">
+        <Field label="Objectif">
+          <Seg value={goal.objective} onChange={(v) => setGoal({ ...goal, objective: v })} options={[{ value: 'finisher', label: 'Finisher' }, { value: 'chrono', label: 'Chrono' }]} />
+        </Field>
+      </div>
+    </>
+  );
+}
+
+export function DaysForm({ p, set }) {
+  const toggle = (d) => set({ ...p, days: p.days.includes(d) ? p.days.filter((x) => x !== d) : [...p.days, d].sort() });
+  return (
+    <>
+      <div className="card list">
+        {DAY_NAMES.map((n, d) => (
+          <button key={n} type="button" className={`list-row ${p.days.includes(d) ? 'on' : ''}`} onClick={() => toggle(d)}>
+            <span>{n}</span>{p.days.includes(d) && <Icon name="check" />}
+          </button>
+        ))}
+      </div>
+      <p className="muted small">Le livre : 3 séances minimum, 3 à 4 idéal. Les séances dures en semaine, la sortie longue le week-end.</p>
+      <div className="card">
+        <Field label="Jour de ta sortie longue">
+          <select value={p.longDay} onChange={(e) => set({ ...p, longDay: Number(e.target.value) })}>
+            {DAY_NAMES.map((n, d) => <option key={n} value={d}>{n}</option>)}
+          </select>
+        </Field>
+      </div>
+    </>
+  );
+}
+
+export default function Onboarding({ initial, onDone, onCancel }) {
+  const [step, setStep] = useState(0);
+  const [p, setP] = useState({ ...emptyProfile, ...(initial?.profile || {}) });
+  const [goal, setGoal] = useState(initial?.goal || { name: '', date: addDays(today(), 90), distance: '', dplus: '', objective: 'finisher' });
+  const sug = suggestLevel(p);
+  const level = p.level || sug;
+  const id = STEPS[step];
+  const set = (k) => (e) => setP({ ...p, [k]: e?.target ? e.target.value : e });
+
+  const canNext = {
+    profil: p.name && p.weight && p.height,
+    experience: p.years !== '',
+    blessures: true,
+    semaine: p.days.length >= 3 && p.days.includes(p.longDay),
+    objectif: goal.name && goal.date && Number(goal.distance) > 0,
+    niveau: true,
+  }[id];
+
+  const next = () => {
+    if (step < STEPS.length - 1) setStep(step + 1);
+    else onDone({ ...p, level }, { ...goal, format: formatFor(goal.distance) });
+  };
+
+  return (
+    <div className="onb">
+      <div className="onb-top">
+        <button className="round" onClick={() => (step ? setStep(step - 1) : onCancel?.())} disabled={!step && !onCancel}><Icon name="back" /></button>
+        <div className="progress"><div style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></div>
+      </div>
+
+      {id === 'profil' && (
+        <>
+          <h1>Faisons connaissance</h1>
+          <p className="muted">Ces infos servent à personnaliser ton plan et ta nutrition.</p>
+          <div className="card">
+            <Field label="Prénom"><input value={p.name} onChange={set('name')} /></Field>
+            <div className="row2">
+              <Field label="Âge"><input inputMode="numeric" value={p.age} onChange={set('age')} /></Field>
+              <Field label="Sexe"><Seg value={p.sex} onChange={set('sex')} options={[{ value: 'h', label: 'Homme' }, { value: 'f', label: 'Femme' }]} /></Field>
+            </div>
+            <div className="row2">
+              <Field label="Poids (kg)"><input inputMode="decimal" value={p.weight} onChange={set('weight')} /></Field>
+              <Field label="Taille (cm)"><input inputMode="numeric" value={p.height} onChange={set('height')} /></Field>
+            </div>
+          </div>
+        </>
+      )}
+
+      {id === 'experience' && (
+        <>
+          <h1>Ton expérience</h1>
+          <div className="card">
+            <Field label="Années de trail"><input inputMode="decimal" value={p.years} onChange={set('years')} /></Field>
+            <div className="row2">
+              <Field label="Séances / semaine"><input inputMode="numeric" value={p.sessionsPerWeek} onChange={set('sessionsPerWeek')} /></Field>
+              <Field label="Km / semaine"><input inputMode="numeric" value={p.weeklyKm} onChange={set('weeklyKm')} /></Field>
+            </div>
+            <div className="row2">
+              <Field label="Plus longue course (km)"><input inputMode="numeric" value={p.longestKm} onChange={set('longestKm')} /></Field>
+              <Field label="Plus long effort (h)"><input inputMode="decimal" value={p.longestHours} onChange={set('longestHours')} /></Field>
+            </div>
+            <button type="button" className={`list-row ${p.wantsPerf ? 'on' : ''}`} onClick={() => setP({ ...p, wantsPerf: !p.wantsPerf })}>
+              <span>Je vise le classement / la performance</span>{p.wantsPerf && <Icon name="check" />}
+            </button>
+          </div>
+        </>
+      )}
+
+      {id === 'blessures' && (
+        <>
+          <h1>Blessures passées</h1>
+          <p className="muted">Coche les zones déjà blessées : le renfo et la mobilité insisteront dessus.</p>
+          <div className="chips">
+            {INJURY_ZONES.map((z) => {
+              const on = p.pastInjuries.includes(z.id);
+              return <button key={z.id} type="button" className={`chip ${on ? 'on' : ''}`} onClick={() => setP({ ...p, pastInjuries: on ? p.pastInjuries.filter((x) => x !== z.id) : [...p.pastInjuries, z.id] })}>{z.label}</button>;
+            })}
+          </div>
+          <div className="card">
+            <Field label="Kettlebell disponible (kg)" hint="0 si tu n'en as pas"><input inputMode="numeric" value={p.kb} onChange={set('kb')} /></Field>
+          </div>
+        </>
+      )}
+
+      {id === 'semaine' && (<><h1>Tes jours d'entraînement</h1><DaysForm p={p} set={setP} /></>)}
+
+      {id === 'objectif' && (<><h1>Ton objectif</h1><GoalForm goal={goal} setGoal={setGoal} /></>)}
+
+      {id === 'niveau' && (
+        <>
+          <h1>Ton niveau</h1>
+          <p className="muted">D'après tes réponses, je te propose <b>{LEVELS.find((l) => l.id === sug).label}</b>. Tu peux changer.</p>
+          {LEVELS.map((l) => (
+            <button key={l.id} type="button" className={`card level ${level === l.id ? 'on' : ''}`} onClick={() => setP({ ...p, level: l.id })}>
+              <div className="level-head"><b>{l.label}</b>{l.id === sug && <span className="tag">Conseillé</span>}{level === l.id && <Icon name="check" />}</div>
+              <span className="muted small">{l.desc}</span>
+            </button>
+          ))}
+          {formatFor(goal.distance) === 'ultra' && Number(p.years) < 2 && <div className="warn">Le livre conseille 2-3 ans de trail et une course de 42-80 km avant un ultra.</div>}
+        </>
+      )}
+
+      <button className="btn primary big" disabled={!canNext} onClick={next}>{step === STEPS.length - 1 ? 'Créer mon plan' : 'Suivant'}</button>
+    </div>
+  );
+}
