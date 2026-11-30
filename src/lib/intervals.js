@@ -66,11 +66,9 @@ export function workoutText(s) {
   return `${s.contenu}\n${s.detail ? `Niveau : ${s.detail}\n` : ''}\n${lines.join('\n')}`;
 }
 
-export async function exportToIntervals(conf, sessions) {
-  const key = String(conf?.intervalsKey || '').trim();
-  if (!key) throw new Error('Ajoute ta clé API intervals.icu dans Profil > Connexions');
-  const athlete = String(conf.intervalsAthlete || '0').trim() || '0';
-  const events = sessions.filter((s) => s.code !== 'C').map((s) => ({
+// Construit les séances pour intervals.icu ; l'envoi passe par le serveur Lumio (la clé y est gardée)
+export function toEvents(sessions) {
+  return sessions.filter((s) => s.code !== 'C' && s.code !== 'M').map((s) => ({
     category: 'WORKOUT',
     type: s.code === 'X' && /vélo/i.test(s.title) ? 'Ride' : 'Run',
     name: `${s.title}${s.adapted ? ' (adaptée)' : ''}`,
@@ -79,12 +77,4 @@ export async function exportToIntervals(conf, sessions) {
     moving_time: (s.minutes || 45) * 60,
     external_id: `lumio-trail-${s.id}`,
   }));
-  if (!events.length) return 0;
-  const r = await fetch(`https://intervals.icu/api/v1/athlete/${encodeURIComponent(athlete)}/events/bulk?upsert=true`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Basic ${btoa(`API_KEY:${key}`)}` },
-    body: JSON.stringify(events),
-  });
-  if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'Clé API ou identifiant d’athlète refusé par intervals.icu' : `intervals.icu a répondu ${r.status}`);
-  return events.length;
 }

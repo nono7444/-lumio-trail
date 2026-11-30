@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import SessionCard from './SessionCard.jsx';
+import SessionCard, { RestCard } from './SessionCard.jsx';
 import { Hero } from './Home.jsx';
 import { Icon } from './ui.jsx';
 import { BLOCS } from '../data/knowledge.js';
@@ -11,7 +11,8 @@ export default function Planning({ state, onOpen, onMove, onExportWeek }) {
   const { sessions, goal } = state;
   const t = today();
   const first = monday(sessions[0]?.date || t);
-  const last = monday(goal.date);
+  const lastDate = sessions.reduce((m, x) => (x.date > m ? x.date : m), t);
+  const last = monday(goal ? goal.date : lastDate);
   const count = Math.max(1, Math.floor(daysBetween(first, last) / 7) + 1);
   const curIdx = Math.min(count - 1, Math.max(0, Math.floor(daysBetween(first, monday(t)) / 7)));
   const [idx, setIdx] = useState(curIdx);
@@ -20,7 +21,7 @@ export default function Planning({ state, onOpen, onMove, onExportWeek }) {
   const mon = addDays(first, idx * 7);
   const wk = weekOf(sessions, mon);
   const done = wk.filter((s) => s.done).length;
-  const bloc = wk.find((s) => s.bloc)?.adapted ? BLOCS.BL : BLOCS[wk[0]?.bloc] || null;
+  const bloc = wk.some((s) => s.adapted) ? BLOCS.BL : BLOCS[wk[0]?.bloc] || null;
   const weeksLeft = Math.max(0, Math.floor(daysBetween(mon, last) / 7));
 
   useEffect(() => {
@@ -32,7 +33,7 @@ export default function Planning({ state, onOpen, onMove, onExportWeek }) {
 
   return (
     <div className="page">
-      <Hero title={bloc?.label || 'Planning'} sub={`${weeksLeft} semaine${weeksLeft > 1 ? 's' : ''} avant ${goal.name}`}>
+      <Hero title={bloc?.label || 'Planning'} sub={goal ? `${weeksLeft} semaine${weeksLeft > 1 ? 's' : ''} avant ${goal.name}` : 'Entraînement libre'}>
         <button className="hero-action" onClick={() => onExportWeek(wk)} aria-label="Envoyer à COROS"><Icon name="watch" /></button>
       </Hero>
       <div className="week-tabs" ref={tabs}>
@@ -62,7 +63,7 @@ export default function Planning({ state, onOpen, onMove, onExportWeek }) {
             {list.map((s) => (
               <DragItem key={s.id} s={s} onOpen={onOpen} active={d === t && !s.done} onStart={() => setDrag(s.id)} onEnd={(date) => { if (date && date !== s.date) onMove(s.id, date); setDrag(null); }} />
             ))}
-            {!list.length && drag && <div className="drop-hint">Déposer ici</div>}
+            {!list.length && (drag ? <div className="drop-hint">Déposer ici</div> : <RestCard />)}
           </div>
         );
       })}

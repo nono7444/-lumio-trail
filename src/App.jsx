@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { App as CapApp } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
+import Login from './components/Login.jsx';
 import Onboarding from './components/Onboarding.jsx';
 import Home from './components/Home.jsx';
 import Planning from './components/Planning.jsx';
@@ -6,13 +9,14 @@ import Team from './components/Team.jsx';
 import Profile from './components/Profile.jsx';
 import Library, { ExerciseDetail } from './components/Library.jsx';
 import Nutrition from './components/Nutrition.jsx';
+import Activities from './components/Activities.jsx';
 import SessionSheet from './components/SessionSheet.jsx';
 import InjurySheet from './components/InjurySheet.jsx';
 import { Icon, Toast } from './components/ui.jsx';
 import { loadState, saveState } from './lib/storage.js';
-import { api, jellyfinLogin } from './lib/server.js';
-import { exportToIntervals } from './lib/intervals.js';
-import { applyInjury, buildPlan, clearInjury, mergeHistory, returnToRun, today } from './lib/plan.js';
+import { api } from './lib/server.js';
+import { toEvents } from './lib/intervals.js';
+import { applyInjury, buildFree, buildPlan, clearInjury, extendFree, mergeHistory, returnToRun, today } from './lib/plan.js';
 
 const TABS = [
   { id: 'home', icon: 'home', label: 'Accueil' },
@@ -34,36 +38,53 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [pending, setPending] = useState(null);
   const [syncInfo, setSyncInfo] = useState('');
+  const [links, setLinks] = useState({});
+  const [newGoal, setNewGoal] = useState(false);
   const timer = useRef(null);
   const skipPush = useRef(false);
 
   const settings = state?.settings || {};
   const client = useMemo(() => (settings.token ? api(settings) : null), [settings.token, settings.serverUrl]);
 
-  const say = (t) => { setToast(t); setTimeout(() => setToast(''), 2600); };
+  const say = (t) => { setToast(t); setTimeout(() => setToast(''), 2800); };
 
-  // Chargement : local, puis serveur s'il est plus récent
-  useEffect(() => {
-    loadState().then(async (local) => {
-      setState(local || null);
-      if (local?.settings?.token) {
-        try {
-          const r = await api(local.settings).getState();
-          if (r?.state && (!local.updatedAt || r.updatedAt > local.updatedAt)) {
-            skipPush.current = true;
-            setState({ ...r.state, settings: local.settings, updatedAt: r.updatedAt });
-            setSyncInfo('Plan rechargé depuis le serveur Lumio.');
-          }
-        } catch (e) { setSyncInfo(`Serveur injoignable : ${e.message}`); }
+  // Récupère le plan sur le serveur (s'il est plus récent) et l'état des connexions
+  const pull = async (st) => {
+    if (!st?.settings?.token) return;
+    try {
+      const r = await api(st.settings).getState();
+      setLinks(r.links || {});
+      if (r?.state?.profile && (!st.updatedAt || r.updatedAt > st.updatedAt)) {
+        skipPush.current = true;
+        setState({ ...r.state, settings: st.settings, updatedAt: r.updatedAt });
+        setSyncInfo('Plan rechargé depuis le serveur Lumio.');
       }
-    });
+    } catch (e) {
+      if (e.expired) setState((s) => ({ ...s, settings: { ...s.settings, token: null } }));
+      setSyncInfo(`Serveur : ${e.message}`);
+    }
+  };
+
+  useEffect(() => {
+    loadState().then((local) => { setState(local || {}); pull(local); });
+    // Retour dans l'appli (après Strava par ex.) : on rafraîchit
+    const sub = CapApp.addListener?.('appStateChange', ({ isActive }) => { if (isActive) loadState().then(pull); });
+    return () => { sub?.then?.((h) => h.remove()); };
   }, []);
+
+  // Entraînement libre : on prolonge automatiquement les semaines
+  useEffect(() => {
+    if (state?.profile && !state.goal && Array.isArray(state.sessions)) {
+      const more = extendFree(state.sessions, state.profile);
+      if (more) setState((s) => ({ ...s, sessions: more, updatedAt: new Date().toISOString() }));
+    }
+  }, [state?.sessions?.length, state?.goal]);
 
   // Sauvegarde locale + envoi au serveur (après 1,5 s sans changement)
   useEffect(() => {
     if (!state) return;
     saveState(state);
-    if (!client || skipPush.current) { skipPush.current = false; return; }
+    if (!client || !state.profile || skipPush.current) { skipPush.current = false; return; }
     clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
       try {
@@ -77,64 +98,107 @@ export default function App() {
 
   if (state === undefined) return <div className="splash">LUMIO <span>TRAIL</span></div>;
 
-  if (!state || !state.goal) {
+  // 1. Connexion obligatoire au lancement
+  if (!settings.token) {
     return (
-      <Onboarding
-        initial={state}
-        onDone={(profile, goal) => {
-          const plan = buildPlan(profile, goal);
-          setState({ ...(state || {}), v: 1, profile, goal, sessions: plan.sessions, plan: { format: plan.format, weeks: plan.weeks, base: plan.base, skipped: plan.skipped }, injury: null, tests: state?.tests || [], updatedAt: new Date().toISOString() });
-          if (plan.skipped) say(`Course proche : on démarre à la semaine ${plan.skipped + 1} du plan du livre.`);
+      <Login
+        onLogged={async (conn) => {
+          const remote = await api(conn).getState().catch(() => null);
+          setLinks(remote?.links || {});
+          if (remote?.state?.profile) {
+            skipPush.current = true;
+            setState({ ...remote.state, settings: conn, updatedAt: remote.updatedAt });
+            say(`Bon retour ${conn.userName} ! Plan récupéré.`);
+          } else {
+            setState({ ...(state.profile && state.userId === conn.userId ? state : {}), settings: conn, userId: conn.userId });
+          }
         }}
       />
     );
   }
 
-  const saveSession = (s) => { update((st) => ({ sessions: st.sessions.map((x) => (x.id === s.id ? s : x)) })); setOpen(s); say(s.done ? 'Séance enregistrée 💪' : 'Séance mise à jour'); };
+  const makePlan = (profile, goal, old = []) => {
+    if (!goal) {
+      const done = old.filter((s) => s.done);
+      return { goal: null, sessions: [...done, ...buildFree(profile)].sort((a, b) => a.date.localeCompare(b.date)), plan: { format: 'libre' } };
+    }
+    const plan = buildPlan(profile, goal);
+    return { goal, sessions: mergeHistory(old, plan), plan: { format: plan.format, weeks: plan.weeks, base: plan.base, skipped: plan.skipped }, skipped: plan.skipped };
+  };
+
+  // 2. Profil et objectif (ou entraînement libre)
+  if (!state.profile || newGoal) {
+    return (
+      <Onboarding
+        initial={state}
+        onCancel={newGoal ? () => setNewGoal(false) : null}
+        onDone={(profile, goal) => {
+          const r = makePlan(profile, goal, state.sessions || []);
+          update({ v: 2, profile, goal: r.goal, sessions: r.sessions, plan: r.plan, injury: state.injury || null, tests: state.tests || [] });
+          setNewGoal(false);
+          setTab('home');
+          if (r.skipped) say(`Course proche : on démarre à la semaine ${r.skipped + 1} du plan du livre.`);
+        }}
+      />
+    );
+  }
+
+  const saveSession = (s, msg) => { update((st) => ({ sessions: st.sessions.map((x) => (x.id === s.id ? s : x)) })); setOpen(s); say(msg || (s.done ? 'Séance enregistrée 💪' : 'Séance mise à jour')); };
   const moveSession = (id, date) => { update((st) => ({ sessions: st.sessions.map((x) => (x.id === id ? { ...x, date, moved: true } : x)).sort((a, b) => a.date.localeCompare(b.date)) })); setOpen(null); say('Séance déplacée'); };
 
   const replan = (profile, goal) => {
-    const plan = buildPlan(profile, goal);
-    let sessions = mergeHistory(state.sessions, plan);
+    const r = makePlan(profile, goal, state.sessions);
+    let sessions = r.sessions;
     if (state.injury?.active) sessions = applyInjury(sessions, state.injury);
-    update({ profile, goal, sessions, plan: { format: plan.format, weeks: plan.weeks, base: plan.base, skipped: plan.skipped } });
+    update({ profile, goal: r.goal, sessions, plan: r.plan });
     say('Plan recalculé');
   };
 
   const exportSessions = async (list) => {
     try {
-      const n = await exportToIntervals(settings, list.filter((s) => !s.done && s.date >= today()));
-      say(n ? `${n} séance${n > 1 ? 's' : ''} envoyée${n > 1 ? 's' : ''} vers COROS` : 'Rien à envoyer');
+      const r = await client.pushEvents(toEvents(list.filter((s) => !s.done && s.date >= today())));
+      say(r.count ? `${r.count} séance${r.count > 1 ? 's' : ''} envoyée${r.count > 1 ? 's' : ''} vers COROS` : 'Rien à envoyer');
     } catch (e) { say(e.message); }
-  };
-
-  const login = async (c) => {
-    const r = await jellyfinLogin(c.jfUrl, c.user, c.pass);
-    const next = { ...settings, serverUrl: c.serverUrl, jfUrl: c.jfUrl, token: r.token, userName: r.name };
-    const remote = await api(next).getState().catch(() => null);
-    if (remote?.state?.goal && remote.updatedAt > (state.updatedAt || '')) {
-      skipPush.current = true;
-      setState({ ...remote.state, settings: next, updatedAt: remote.updatedAt });
-      say('Plan récupéré depuis le serveur Lumio');
-    } else {
-      update({ settings: next });
-      say('Connecté, plan sauvegardé sur le serveur');
-    }
   };
 
   const go = (t) => setTab(t);
   const page = {
-    home: <Home state={state} onOpen={setOpen} go={go} onInjury={() => setInjuryOpen(true)} />,
+    home: <Home state={state} onOpen={setOpen} go={go} onInjury={() => setInjuryOpen(true)} onAddGoal={() => setNewGoal(true)} />,
     planning: <Planning state={state} onOpen={setOpen} onMove={moveSession} onExportWeek={exportSessions} />,
     library: <Library onExercise={setExercise} />,
     nutrition: <Nutrition state={state} />,
+    activities: <Activities client={client} sessions={state.sessions} onOpen={setOpen} go={go} />,
     team: <Team client={client} connected={!!client} go={go} pending={pending} clearPending={() => setPending(null)} />,
-    profile: <Profile state={state} update={update} onReplan={replan} onLogin={login} onLogout={() => update({ settings: { ...settings, token: null, userName: null } })} syncInfo={syncInfo} />,
+    profile: (
+      <Profile
+        state={state}
+        update={update}
+        onReplan={replan}
+        links={links}
+        syncInfo={syncInfo}
+        onSetGoal={() => setNewGoal(true)}
+        onLogout={() => { setState({ settings: { serverUrl: settings.serverUrl } }); setTab('home'); }}
+        onDeletePlan={async () => {
+          await client.deleteState().catch(() => {});
+          update({ goal: null, sessions: [], plan: null, injury: null });
+          setNewGoal(true);
+          say('Plan supprimé');
+        }}
+        onIntervals={async (key, athlete) => {
+          await client.setIntervals(key, athlete);
+          setLinks((l) => ({ ...l, intervals: Boolean(key) }));
+          say(key ? 'COROS connecté via intervals.icu' : 'Clé retirée');
+        }}
+        onStrava={() => Browser.open({ url: client.stravaUrl() }).catch(() => window.open(client.stravaUrl(), '_blank'))}
+        onStravaOff={async () => { await client.stravaDisconnect(); setLinks((l) => ({ ...l, strava: false })); say('Strava déconnecté'); }}
+      />
+    ),
   }[tab];
 
   return (
     <div className="app">
-      {tab === 'nutrition' && <button className="round back-btn" onClick={() => setTab('home')}><Icon name="back" /></button>}
+      <div className="bg" />
+      {(tab === 'nutrition' || tab === 'activities') && <button className="round glass-btn back-btn" onClick={() => setTab('home')}><Icon name="back" /></button>}
       {page}
       <nav className="tabbar">
         {TABS.map((t) => (
@@ -148,6 +212,7 @@ export default function App() {
         <SessionSheet
           s={state.sessions.find((x) => x.id === open.id) || open}
           state={state}
+          client={links.intervals || links.strava ? client : null}
           onClose={() => setOpen(null)}
           onSave={saveSession}
           onMove={moveSession}
@@ -161,7 +226,7 @@ export default function App() {
           injury={state.injury}
           onClose={() => setInjuryOpen(false)}
           onExercise={setExercise}
-          onApply={(inj) => { update((st) => ({ injury: inj, sessions: applyInjury(st.sessions, inj) })); setInjuryOpen(false); say('Séances adaptées pour 2 semaines'); }}
+          onApply={(inj) => { update((st) => ({ injury: inj, sessions: applyInjury(clearInjury(st.sessions), inj) })); setInjuryOpen(false); say('Séances adaptées pour 2 semaines'); }}
           onHeal={(stopped) => {
             update((st) => {
               let sessions = clearInjury(st.sessions);

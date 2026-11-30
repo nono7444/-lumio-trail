@@ -126,12 +126,18 @@ export function buildPlan(profile, goal, startFrom = today()) {
       if (j.c === 'C') date = wi === list.length - 1 ? goal.date : addDays(mon, longDay);
       if (!date || date < startFrom) return;
       const fiches = j.fiches ? j.fiches[lvl] : null;
+      const id = `${w.bloc === 'B' ? 'b' : 'w'}${w.n}-${ji}`;
+      const common = { week: wi + 1, planWeek: w.bloc === 'B' ? null : w.n, bloc: w.bloc, sousTitre: w.sousTitre || null, date, done: false };
+      if (j.c === 'R') {
+        // Le livre met « footing + renfo » le même jour : deux séances séparées
+        const foot = rangeMin(j.contenu) || 35;
+        all.push({ ...common, id, code: 'E', title: 'Footing facile', contenu: `${j.contenu.split('+')[0].trim()} en endurance facile`, detail: `${foot}' RE5/6`, re: '5-6', minutes: foot, fiches: null, force: null });
+        all.push({ ...common, id: `${id}-m`, code: 'M', title: 'Renfo', contenu: 'Renforcement musculaire (fiches du livre) + force kettlebell. Après le footing ou à un autre moment de la journée.', detail: null, re: null, minutes: 30, fiches, force: FORCE_SESSION });
+        return;
+      }
       all.push({
-        id: `${w.bloc === 'B' ? 'b' : 'w'}${w.n}-${ji}`,
-        week: wi + 1,
-        planWeek: w.bloc === 'B' ? null : w.n,
-        bloc: w.bloc,
-        sousTitre: w.sousTitre || null,
+        ...common,
+        id,
         code: j.c,
         title: titleOf(j),
         contenu: j.contenu,
@@ -141,17 +147,64 @@ export function buildPlan(profile, goal, startFrom = today()) {
         recup: j.recup || null,
         recupSerie: j.recupSerie || null,
         fiches,
-        force: j.c === 'R' ? FORCE_SESSION : null,
+        force: null,
         ficheLiee: j.ficheLiee || null,
         testLie: j.testLie || null,
         mountainTip: mountain && j.c === 'E' && !j.contenu.toLowerCase().includes('vélo') ? 'Ta course a beaucoup de D+ : fais cette sortie sur sentiers avec du dénivelé.' : null,
-        date,
         minutes: estimateMinutes(j, detail),
-        done: false,
       });
     });
   });
   return { format, weeks: list.length, skipped, base, startMon, sessions: all.sort((a, b) => a.date.localeCompare(b.date)) };
+}
+
+// ——— Entraînement libre (pas d'objectif) ———
+// Principes du livre : garder au moins 1/3 de la charge pour ne pas perdre ses acquis, polariser
+// (beaucoup de facile, 1 séance intense), 3 semaines + 1 légère. On fait tourner les séances types du livre.
+const FREE_INTENSE = [
+  { title: 'Fractionné court 30/30', contenu: '20-25\' footing RE5/6 + IT 30" RE8/9 / 30" RE4/5 + 10\' RTC', niv: ['2×6 × 30"/30"', '2×8 × 30"/30"', '2×10 × 30"/30"'], re: '7-8', ficheLiee: null },
+  { title: 'Côtes courtes', contenu: '25\' footing RE4/5 + côtes de 30" à 5-10 % RE8/9, récup descente + 10\' RTC', niv: ['6-8 côtes', '8-10 côtes', '10-12 côtes'], re: '7-9', ficheLiee: 'I3' },
+  { title: 'Fartlek nature', contenu: '20\' footing RE5/6 + fartlek 1\' vite / 1\' souple sur sol souple + 10\' RTC', niv: ['8 × 1\'/1\'', '10 × 1\'/1\'', '12 × 1\'/1\''], re: '7-8', ficheLiee: null },
+  { title: 'Côtes longues au seuil', contenu: '25\' footing RE4/5 + montées de 4-6\' RE7/8, récup descente + 10\' RTC', niv: ['2-3 montées', '3-4 montées', '4-5 montées'], re: '7-8', ficheLiee: 'I7' },
+];
+const FREE_LONG = [['1h-1h15', '1h15-1h30', '1h30-1h45'], ['45\'-1h', '1h-1h15', '1h15-1h30']];
+
+export function buildFree(profile, from = today(), weeks = 6) {
+  const lvl = LEVEL_INDEX[profile.level] ?? 0;
+  const days = profile.days?.length ? [...profile.days].sort((a, b) => a - b) : [1, 3, 5, 6];
+  const longDay = days.includes(profile.longDay) ? profile.longDay : days[days.length - 1];
+  const others = days.filter((d) => d !== longDay);
+  const start = monday(from);
+  const out = [];
+  for (let w = 0; w < weeks; w++) {
+    const mon = addDays(start, w * 7);
+    const idx = Math.floor(daysBetween('2026-01-05', mon) / 7);
+    const light = idx % 4 === 3;
+    const bloc = light ? 'LR' : 'L';
+    const it = FREE_INTENSE[idx % FREE_INTENSE.length];
+    const id = `L${mon}`;
+    const push = (d, s) => { const date = addDays(mon, d); if (date >= from) out.push({ week: w + 1, planWeek: null, bloc, sousTitre: null, date, done: false, option: false, recup: null, recupSerie: null, testLie: null, mountainTip: null, fiches: null, force: null, ficheLiee: null, ...s }); };
+    const [d1, d2, d3] = [others[0], others[1], others[2]];
+    if (d1 !== undefined) push(d1, light
+      ? { id: `${id}-1`, code: 'E', title: 'Footing facile', contenu: 'Footing facile en nature', detail: '35-40\' RE4/5', re: '4-5', minutes: 38 }
+      : { id: `${id}-1`, code: 'I', title: it.title, contenu: it.contenu, detail: it.niv[lvl], re: it.re, ficheLiee: it.ficheLiee, minutes: 50, recup: '2-3 j' });
+    if (d2 !== undefined) {
+      push(d2, { id: `${id}-2`, code: 'E', title: 'Footing facile', contenu: 'Footing facile, route ou sentier', detail: `${light ? 30 : 40}' RE5/6`, re: '5-6', minutes: light ? 30 : 40 });
+      push(d2, { id: `${id}-2m`, code: 'M', title: 'Renfo', contenu: 'Renforcement musculaire (fiches du livre) + force kettlebell.', detail: null, re: null, minutes: 30, fiches: lvl ? ['R1', 'R2', 'R3', 'R4'] : ['R1', 'R2', 'R3'], force: FORCE_SESSION });
+    }
+    if (d3 !== undefined) push(d3, { id: `${id}-3`, code: 'X', title: 'Vélo ou footing souple', contenu: 'Endurance facile, idéalement sans impact (vélo, natation, rando).', detail: '45\'-1h RE4/5', re: '4-5', minutes: 50 });
+    push(longDay, { id: `${id}-4`, code: 'E', title: 'Sortie longue nature', contenu: 'Sortie longue en nature, allure footing, avec du dénivelé si possible', detail: FREE_LONG[light ? 1 : 0][lvl], re: '5-6', minutes: rangeMin(FREE_LONG[light ? 1 : 0][lvl]) });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// Prolonge l'entraînement libre pour avoir toujours au moins 3 semaines devant soi
+export function extendFree(sessions, profile) {
+  const last = sessions.reduce((m, s) => (s.date > m ? s.date : m), '');
+  if (last && daysBetween(today(), last) >= 21) return null;
+  const from = last ? addDays(monday(last), 7) : today();
+  const fresh = buildFree(profile, from < today() ? today() : from, 4).filter((s) => !sessions.some((x) => x.id === s.id));
+  return fresh.length ? [...sessions, ...fresh].sort((a, b) => a.date.localeCompare(b.date)) : null;
 }
 
 // ——— Charge et règles ———
@@ -194,7 +247,7 @@ export function applyInjury(sessions, injury, from = today()) {
     if (s.done || s.date < from || s.date > horizon || base.code === 'C') return s;
     const orig = { ...base, orig: undefined };
     if (pain > 3) {
-      if (base.code === 'R') {
+      if (base.code === 'R' || base.code === 'M') {
         return { ...orig, orig, adapted: 'stop', title: 'Renfo doux + mobilité', contenu: 'Pas de course. Renfo et mobilité sans douleur, adaptés à ta zone.', detail: null, fiches: zoneEx, force: null, minutes: 30, re: '3-5' };
       }
       return { ...orig, orig, adapted: 'stop', code: 'X', title: 'Vélo ou natation facile', contenu: 'Pas de course tant que la douleur dépasse 3/10. Vélo, natation ou marche, sans douleur.', detail: `${Math.max(30, Math.round((base.minutes || 45) * 0.8))}' en endurance facile RE4/5`, re: '4-5', fiches: null, force: null, minutes: Math.max(30, Math.round((base.minutes || 45) * 0.8)) };
@@ -206,7 +259,7 @@ export function applyInjury(sessions, injury, from = today()) {
       const m = Math.round((base.minutes || 60) * 0.7);
       return { ...orig, orig, adapted: 'easy', title: `${base.title} (réduite)`, detail: `${m}' sur terrain plat, sans descente technique`, minutes: m, re: '4-5' };
     }
-    if (base.code === 'R') return { ...orig, orig, adapted: 'easy', fiches: zoneEx, force: null };
+    if (base.code === 'R' || base.code === 'M') return { ...orig, orig, adapted: 'easy', title: 'Renfo adapté', fiches: zoneEx, force: null };
     return s;
   });
 }
@@ -222,7 +275,7 @@ export function returnToRun(sessions, from = today()) {
   let k = 0;
   return sessions.map((s) => {
     if (s.done || s.date < from || s.date > addDays(from, 9) || s.code === 'C' || k >= steps.length) return s;
-    if (s.code === 'R') return s;
+    if (s.code === 'R' || s.code === 'M') return s;
     const orig = s.orig || { ...s };
     const r = { ...s, orig, adapted: 'reprise', code: 'E', title: 'Reprise marche-course', contenu: 'Plat et souple. Douleur ≤ 3/10 pendant, qui passe en moins d’1 h et pas pire le lendemain → étape suivante.', detail: steps[k], re: '4-5', minutes: 25, fiches: null, force: null };
     k++;

@@ -1,7 +1,7 @@
 import { Icon } from './ui.jsx';
 import { CODES } from '../data/knowledge.js';
 
-const ICON = { I: 'bolt', S: 'mountain', R: 'dumbbell', E: 'run', C: 'flag', X: 'bike' };
+const ICON = { I: 'bolt', S: 'mountain', R: 'dumbbell', M: 'dumbbell', E: 'run', C: 'flag', X: 'bike' };
 
 export const fmtMin = (m) => {
   if (!m) return '';
@@ -18,10 +18,19 @@ export default function SessionCard({ s, onOpen, active }) {
       <span className="s-ico" style={{ '--c': c.color }}><Icon name={s.done ? 'check' : icon} size={26} /></span>
       <span className="s-bar" style={{ '--c': c.color }} />
       <span className="s-txt">
-        <span className="s-title">{s.title}{s.option && <span className="tag soft">option</span>}{s.adapted && <span className="tag warn">adaptée</span>}</span>
+        <span className="s-title">{s.title}{s.option && <span className="tag soft">option</span>}{s.adapted && <span className="tag warn">adaptée</span>}{s.analysis && <span className={`tag ${s.analysis.score === 'ok' ? '' : 'warn'}`}>{s.analysis.score === 'ok' ? '✓ analysée' : 'à revoir'}</span>}</span>
         <span className="s-sub">{[fmtMin(s.minutes), s.re && `RE ${s.re}`].filter(Boolean).join(' · ') || c.label}</span>
       </span>
       <Icon name="more" className="s-more" />
     </button>
+  );
+}
+
+export function RestCard() {
+  return (
+    <div className="session rest">
+      <span className="s-ico"><Icon name="moon" size={24} /></span>
+      <span className="s-txt"><span className="s-title">Repos</span><span className="s-sub">Le repos fait partie de l’entraînement</span></span>
+    </div>
   );
 }

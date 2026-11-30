@@ -1,46 +1,51 @@
-// Connexion au serveur Lumio (compte Jellyfin) : sauvegarde, frère, messages.
-const DEVICE_ID = (() => {
-  try {
-    let id = localStorage.getItem('lt-device');
-    if (!id) { id = `lt-${Math.random().toString(36).slice(2)}`; localStorage.setItem('lt-device', id); }
-    return id;
-  } catch { return 'lumio-trail'; }
-})();
-
+// Connexion au serveur Lumio (compte Jellyfin) : sauvegarde, frère, messages, Strava, COROS, analyse.
+export const DEFAULT_SERVER = 'https://lumio.wawanono.lol';
 const clean = (u) => String(u || '').trim().replace(/\/+$/, '');
 
-export async function jellyfinLogin(jfUrl, username, password) {
-  const r = await fetch(`${clean(jfUrl)}/Users/AuthenticateByName`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Emby-Authorization': `MediaBrowser Client="Lumio Trail", Device="iPhone", DeviceId="${DEVICE_ID}", Version="1.0"`,
-    },
-    body: JSON.stringify({ Username: username, Pw: password }),
-  });
-  if (!r.ok) throw new Error(r.status === 401 ? 'Identifiant ou mot de passe incorrect' : `Jellyfin a répondu ${r.status}`);
-  const j = await r.json();
-  return { token: j.AccessToken, userId: j.User?.Id, name: j.User?.Name };
+async function json(r) {
+  if (r.status === 204) return null;
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `Serveur : ${r.status}`);
+  return j;
+}
+
+// Le serveur Lumio vérifie l'identifiant auprès de Jellyfin (pas besoin de l'adresse Jellyfin)
+export async function login(serverUrl, username, password) {
+  let r;
+  try {
+    r = await fetch(`${clean(serverUrl)}/trail/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
+  } catch {
+    throw new Error('Serveur Lumio injoignable. Vérifie l’adresse et ta connexion.');
+  }
+  if (r.status === 404) throw new Error('Le serveur Lumio n’est pas à jour (version 3.175 ou plus nécessaire).');
+  return json(r);
 }
 
 export function api(conn) {
   const base = clean(conn?.serverUrl);
   const call = async (path, init = {}) => {
     if (!base || !conn?.token) throw new Error('Non connecté au serveur Lumio');
-    const r = await fetch(`${base}${path}`, {
-      ...init,
-      headers: { 'Content-Type': 'application/json', 'X-Jellyfin-Token': conn.token, 'X-Jellyfin-Url': clean(conn.jfUrl), ...(init.headers || {}) },
-    });
-    if (r.status === 204) return null;
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || `Serveur : ${r.status}`);
-    return j;
+    let r;
+    try {
+      r = await fetch(`${base}${path}`, { ...init, headers: { 'Content-Type': 'application/json', 'X-Jellyfin-Token': conn.token, ...(init.headers || {}) } });
+    } catch {
+      throw new Error('Serveur Lumio injoignable');
+    }
+    if (r.status === 401) throw Object.assign(new Error('Session expirée, reconnecte-toi'), { expired: true });
+    return json(r);
   };
   return {
     getState: () => call('/api/trail/state'),
     putState: (state) => call('/api/trail/state', { method: 'PUT', body: JSON.stringify({ state }) }),
+    deleteState: () => call('/api/trail/state', { method: 'DELETE' }),
     friends: () => call('/api/trail/friends'),
     messages: (after) => call(`/api/trail/messages${after ? `?after=${encodeURIComponent(after)}` : ''}`),
     send: (text, ref) => call('/api/trail/messages', { method: 'POST', body: JSON.stringify({ text, ref }) }),
+    setIntervals: (key, athlete) => call('/api/trail/intervals', { method: 'PUT', body: JSON.stringify({ key, athlete }) }),
+    pushEvents: (events) => call('/api/trail/intervals/events', { method: 'POST', body: JSON.stringify({ events }) }),
+    activities: (days = 21) => call(`/api/trail/activities?days=${days}`),
+    analyze: (session, activity, feedback) => call('/api/trail/analyze', { method: 'POST', body: JSON.stringify({ session, activity, feedback }) }),
+    stravaUrl: () => `${base}/trail/strava/start?token=${encodeURIComponent(conn.token)}`,
+    stravaDisconnect: () => call('/api/trail/strava', { method: 'DELETE' }),
   };
 }

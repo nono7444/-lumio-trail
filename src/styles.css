@@ -30,7 +30,7 @@ ol, ul { padding-left: 20px; line-height: 1.5; }
 .pad { padding: 0 20px; }
 .ico { flex: none; }
 
-.app { min-height: 100vh; padding-bottom: calc(110px + var(--safe-bottom)); }
+.app { isolation: isolate; min-height: 100vh; padding-bottom: calc(110px + var(--safe-bottom)); }
 .page { padding-top: var(--safe-top); }
 .page-title { padding: 24px 20px 12px; }
 .splash { height: 100vh; display: grid; place-items: center; font-weight: 900; font-size: 32px; letter-spacing: .02em; }
@@ -200,3 +200,95 @@ details.card summary { font-weight: 600; cursor: pointer; }
 .composer { position: fixed; left: 0; right: 0; bottom: calc(96px + var(--safe-bottom)); padding: 10px 16px; background: linear-gradient(180deg, transparent, var(--bg) 30%); z-index: 30; }
 .composer input { border-radius: 99px; }
 .composer .b-ref button { margin-left: 6px; color: var(--muted); }
+
+/* ===================== iOS 26 · Liquid Glass ===================== */
+:root {
+  --glass: rgba(255, 255, 255, 0.075);
+  --glass-strong: rgba(255, 255, 255, 0.13);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-blur: blur(28px) saturate(185%);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.04), 0 10px 30px rgba(0, 0, 0, 0.35);
+  --card: rgba(255, 255, 255, 0.07);
+  --card2: rgba(255, 255, 255, 0.09);
+  --line: rgba(255, 255, 255, 0.1);
+}
+html, body { background: #070a09; }
+/* Fond vivant derrière le verre : montagnes et lueurs */
+.bg, .login::before, .onb::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60% 40% at 15% 8%, rgba(52, 226, 166, 0.28), transparent 70%),
+    radial-gradient(50% 35% at 90% 22%, rgba(59, 130, 246, 0.22), transparent 70%),
+    radial-gradient(70% 45% at 50% 100%, rgba(20, 90, 70, 0.35), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='xMidYMax slice'%3E%3Cpath d='M0 520 80 430l50 50 70-110 80 120 50-50 70 90v350H0z' fill='%23123a2f' opacity='.55'/%3E%3Cpath d='M0 620 60 570l60 40 80-80 70 70 60-30 70 50v180H0z' fill='%230c2820' opacity='.7'/%3E%3C/svg%3E") bottom / cover no-repeat,
+    linear-gradient(180deg, #0b1a16 0%, #070a09 55%);
+}
+.login, .onb { position: relative; isolation: isolate; }
+
+.card, .session, .ex-row, .tile, .step, .glass, .banner {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+.session { border-radius: 32px; }
+.session.active { background: linear-gradient(135deg, rgba(52, 226, 166, 0.22), rgba(52, 226, 166, 0.06)); border-color: rgba(52, 226, 166, 0.55); }
+.session.rest { opacity: 0.75; }
+.session.rest .s-ico { color: #a5b4fc; }
+.s-ico { background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+.step.main { border-color: rgba(52, 226, 166, 0.55); background: linear-gradient(135deg, rgba(52, 226, 166, 0.14), rgba(255, 255, 255, 0.05)); }
+
+/* Hero : grande plaque de verre */
+.hero { height: 190px; margin: 6px 16px 0; border-radius: 34px; background: linear-gradient(135deg, rgba(52, 226, 166, 0.25), rgba(255, 255, 255, 0.04)); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
+.page > .hero:first-child { margin: calc(8px + var(--safe-top)) 16px 0; border-radius: 34px; height: 210px; }
+.hero-txt h1 { font-size: 36px; }
+.hero-action, .glass-btn, .round {
+  background: var(--glass-strong); color: var(--text);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
+}
+.hero-action { color: var(--mint); top: 14px; }
+
+/* Barre d'onglets : capsule de verre flottante */
+.tabbar { background: rgba(30, 34, 33, 0.45); -webkit-backdrop-filter: blur(30px) saturate(200%); backdrop-filter: blur(30px) saturate(200%); border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 16px 40px rgba(0, 0, 0, 0.5); }
+.tabbar button.on { background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.week-tabs { background: transparent; -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+
+/* Boutons */
+.btn { background: var(--glass-strong); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+.btn.primary { background: linear-gradient(180deg, #5ff0be, #2fd69b); color: #052016; border-color: rgba(255, 255, 255, 0.35); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 24px rgba(52, 226, 166, 0.3); }
+.btn.danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+.btn.ghost { background: transparent; border-color: transparent; box-shadow: none; }
+.btn.wide, .glass-btn.wide { width: 100%; }
+.glass-btn.wide { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px; border-radius: 99px; font-weight: 600; color: var(--mint); }
+.link { color: var(--mint); font-size: 15px; padding: 6px 0; }
+input, select, textarea { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.1); }
+.seg { background: rgba(255, 255, 255, 0.07); border: 1px solid var(--glass-border); }
+.chip { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.1); }
+.chip.on, .seg button.on { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+
+/* Feuilles : verre dépoli plein écran */
+.sheet-wrap { background: rgba(0, 0, 0, 0.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.sheet { background: rgba(14, 18, 17, 0.78); -webkit-backdrop-filter: blur(40px) saturate(180%); backdrop-filter: blur(40px) saturate(180%); border-top: 1px solid var(--glass-border); }
+.toast { background: rgba(255, 255, 255, 0.85); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.banner.mint { color: var(--mint); background: linear-gradient(135deg, rgba(52, 226, 166, 0.18), rgba(255, 255, 255, 0.04)); }
+.banner.warn { background: linear-gradient(135deg, rgba(245, 185, 66, 0.2), rgba(255, 255, 255, 0.03)); }
+.ring span { background: rgba(10, 14, 13, 0.85); }
+.bubble { background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-border); }
+.bubble.mine { background: rgba(52, 226, 166, 0.2); }
+.composer { background: linear-gradient(180deg, transparent, rgba(7, 10, 9, 0.9) 35%); }
+
+/* Connexion */
+.login { min-height: 100vh; padding: calc(40px + var(--safe-top)) 0 40px; display: flex; flex-direction: column; justify-content: center; }
+.login-logo { text-align: center; padding: 0 20px 20px; }
+.brand.big { font-size: 34px; padding: 6px 0; }
+
+/* Analyse */
+.analysis.ok { border-color: rgba(52, 226, 166, 0.5); }
+.analysis.partiel, .analysis.trop { border-color: rgba(245, 185, 66, 0.5); }
+.analysis b { display: inline-flex; align-items: center; gap: 6px; }
+.pre { white-space: pre-wrap; }
+.act-line { display: flex; flex-direction: column; gap: 2px; text-align: left; flex: 1; }
+.acts summary { color: var(--mint); cursor: pointer; margin-top: 6px; }
+.act-item { padding: 8px 0; border-bottom: 1px solid var(--line); }

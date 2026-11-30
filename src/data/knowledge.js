@@ -21,12 +21,15 @@ export const BLOCS = {
   CP: { label: 'Course de préparation', color: '#f97316', desc: 'Une course de 20 à 40 km pour se tester.' },
   C: { label: 'Compétition', color: '#ef4444', desc: 'Semaine de la course objectif.' },
   BL: { label: 'Adapté (douleur)', color: '#eab308', desc: 'Semaine adaptée à ta douleur.' },
+  L: { label: 'Entraînement libre', color: '#34e2a6', desc: 'Pas d’objectif : on garde la forme sans s’épuiser (le livre : garder au moins 1/3 de la charge), avec une semaine plus légère toutes les 4 semaines.' },
+  LR: { label: 'Semaine légère', color: '#22c55e', desc: 'Semaine plus facile pour assimiler.' },
 };
 
 export const CODES = {
   I: { label: 'Intensité', color: '#ef4444', intense: true },
   S: { label: 'Soutenu', color: '#f97316', intense: true },
   R: { label: 'Renfo', color: '#3b82f6', intense: false },
+  M: { label: 'Renfo', color: '#60a5fa', intense: false },
   E: { label: 'Endurance', color: '#22c55e', intense: false },
   C: { label: 'Course', color: '#dc2626', intense: true },
   X: { label: 'Récup active', color: '#a3a3a3', intense: false },

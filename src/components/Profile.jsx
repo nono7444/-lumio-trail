@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { DaysForm, GoalForm } from './Onboarding.jsx';
-import { Field, Seg, Sheet } from './ui.jsx';
+import { Field, Icon, Seg, Sheet } from './ui.jsx';
 import { LEVELS, paceZones } from '../data/knowledge.js';
 import { today } from '../lib/plan.js';
 
@@ -10,13 +10,13 @@ const TESTS = [
   { id: 'tgrav', label: 'Boucle Tgrav : chrono', unit: 'min', help: 'Boucle de gazon 300-500 m, 5 ou 10 km' },
 ];
 
-export default function Profile({ state, update, onReplan, onLogin, onLogout, syncInfo }) {
+export default function Profile({ state, update, onReplan, onLogout, onDeletePlan, onSetGoal, onStrava, onStravaOff, onIntervals, links = {}, syncInfo }) {
   const { profile, goal, settings = {}, tests = [] } = state;
   const [edit, setEdit] = useState(null); // 'profil' | 'objectif' | 'jours' | 'connexion'
   const [p, setP] = useState(profile);
   const [g, setG] = useState(goal);
-  const [conn, setConn] = useState({ serverUrl: settings.serverUrl || 'https://lumio.wawanono.lol', jfUrl: settings.jfUrl || 'https://jellyfin.wawanono.lol', user: '', pass: '' });
-  const [ivl, setIvl] = useState({ intervalsKey: settings.intervalsKey || '', intervalsAthlete: settings.intervalsAthlete || '0' });
+  const [ivl, setIvl] = useState({ key: '', athlete: '' });
+  const [confirm, setConfirm] = useState(false);
   const [test, setTest] = useState({ type: 'vma6', value: '', date: today() });
   const [err, setErr] = useState('');
   const vma = (() => { const t = [...tests].reverse().find((x) => x.type === 'vma6'); return t ? Number(t.value) / 100 : Number(profile.vma) || null; })();
@@ -28,21 +28,22 @@ export default function Profile({ state, update, onReplan, onLogin, onLogout, sy
     <div className="page">
       <h1 className="page-title">{profile.name}</h1>
 
-      <div className="card list">
+      <div className="card glass list">
         <button className="list-row" onClick={() => open('profil')}><span>Profil</span><span className="muted">{profile.weight} kg · {profile.height} cm · {LEVELS.find((l) => l.id === profile.level)?.label}</span></button>
-        <button className="list-row" onClick={() => open('objectif')}><span>Objectif</span><span className="muted">{goal.name} · {goal.distance} km</span></button>
+        <button className="list-row" onClick={() => (goal ? open('objectif') : onSetGoal())}><span>Objectif</span><span className="muted">{goal ? `${goal.name} · ${goal.distance} km` : 'Entraînement libre'}</span></button>
         <button className="list-row" onClick={() => open('jours')}><span>Jours d'entraînement</span><span className="muted">{profile.days.length} jours</span></button>
       </div>
 
       <div className="section-title">Connexions</div>
-      <div className="card list">
-        <button className="list-row" onClick={() => open('connexion')}><span>Serveur Lumio</span><span className="muted">{settings.token ? `✅ ${settings.userName}` : 'Non connecté'}</span></button>
-        <button className="list-row" onClick={() => open('coros')}><span>COROS (via intervals.icu)</span><span className="muted">{settings.intervalsKey ? '✅ Configuré' : 'À configurer'}</span></button>
+      <div className="card glass list">
+        <button className="list-row" onClick={() => open('connexion')}><span>Serveur Lumio</span><span className="muted">✅ {settings.userName}</span></button>
+        <button className="list-row" onClick={() => open('coros')}><span>COROS (via intervals.icu)</span><span className="muted">{links.intervals ? '✅ Connecté' : 'À connecter'}</span></button>
+        <button className="list-row" onClick={() => open('strava')}><span>Strava</span><span className="muted">{links.strava ? '✅ Connecté' : 'À connecter'}</span></button>
       </div>
       {syncInfo && <p className="muted small pad">{syncInfo}</p>}
 
       <div className="section-title">Tests et allures</div>
-      <div className="card">
+      <div className="card glass">
         <Field label="Nouveau test">
           <select value={test.type} onChange={(e) => setTest({ ...test, type: e.target.value })}>{TESTS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>
         </Field>
@@ -60,6 +61,18 @@ export default function Profile({ state, update, onReplan, onLogin, onLogout, sy
           <p className="muted small">En côte, oublie l'allure : cours au ressenti (RE).</p>
         </div>
       )}
+
+      <div className="section-title">Mon plan</div>
+      <div className="card glass">
+        {!confirm ? (
+          <button className="btn danger wide" onClick={() => setConfirm(true)}><Icon name="trash" /> Supprimer mon plan</button>
+        ) : (
+          <>
+            <p>Supprimer ton plan et ton objectif ? Ton profil est gardé, tu en recrées un tout de suite.</p>
+            <div className="row-btns"><button className="btn" onClick={() => setConfirm(false)}>Annuler</button><button className="btn danger" onClick={onDeletePlan}>Supprimer</button></div>
+          </>
+        )}
+      </div>
 
       <Sheet open={edit === 'profil'} onClose={() => setEdit(null)} title="Profil" full>
         <div className="card">
@@ -85,22 +98,25 @@ export default function Profile({ state, update, onReplan, onLogin, onLogout, sy
       </Sheet>
 
       <Sheet open={edit === 'connexion'} onClose={() => setEdit(null)} title="Serveur Lumio" full>
-        {settings.token ? (
-          <div className="card">
-            <p>Connecté en tant que <b>{settings.userName}</b>. Ton plan est sauvegardé sur le serveur Lumio et se recharge sur tous tes appareils.</p>
-            <button className="btn" onClick={() => { onLogout(); setEdit(null); }}>Se déconnecter</button>
-          </div>
-        ) : (
-          <div className="card">
-            <p className="muted small">Même compte que Jellyfin / Lumio.</p>
-            <Field label="Adresse du serveur Lumio"><input value={conn.serverUrl} onChange={(e) => setConn({ ...conn, serverUrl: e.target.value })} autoCapitalize="none" /></Field>
-            <Field label="Adresse Jellyfin"><input value={conn.jfUrl} onChange={(e) => setConn({ ...conn, jfUrl: e.target.value })} autoCapitalize="none" /></Field>
-            <Field label="Utilisateur"><input value={conn.user} onChange={(e) => setConn({ ...conn, user: e.target.value })} autoCapitalize="none" /></Field>
-            <Field label="Mot de passe"><input type="password" value={conn.pass} onChange={(e) => setConn({ ...conn, pass: e.target.value })} /></Field>
-            {err && <div className="warn">{err}</div>}
-            <button className="btn primary big" onClick={async () => { try { await onLogin(conn); setEdit(null); } catch (e) { setErr(e.message); } }}>Se connecter</button>
-          </div>
-        )}
+        <div className="card glass">
+          <p>Connecté en tant que <b>{settings.userName}</b> sur {settings.serverUrl}.</p>
+          <p className="muted small">Ton plan est sauvegardé sur le serveur Lumio et se recharge sur tous tes appareils.</p>
+          <button className="btn" onClick={() => { setEdit(null); onLogout(); }}><Icon name="logout" /> Se déconnecter</button>
+        </div>
+      </Sheet>
+
+      <Sheet open={edit === 'strava'} onClose={() => setEdit(null)} title="Strava" full>
+        <div className="card glass">
+          <p>Strava sert à voir les sorties de ton frère dans l'onglet Équipe, et à analyser tes séances si tu n'as pas COROS.</p>
+          {links.strava ? (
+            <button className="btn" onClick={() => { onStravaOff(); setEdit(null); }}>Déconnecter Strava</button>
+          ) : links.stravaAvailable === false ? (
+            <p className="warn">Strava n'est pas encore activé sur le serveur Lumio (clés STRAVA_CLIENT_ID et STRAVA_CLIENT_SECRET à ajouter).</p>
+          ) : (
+            <button className="btn primary big" onClick={() => { onStrava(); setEdit(null); }}>Connecter Strava</button>
+          )}
+          <p className="muted small">Après l'autorisation dans Safari, reviens dans l'appli : la connexion apparaît au retour.</p>
+        </div>
       </Sheet>
 
       <Sheet open={edit === 'coros'} onClose={() => setEdit(null)} title="COROS" full>
@@ -111,9 +127,12 @@ export default function Profile({ state, update, onReplan, onLogin, onLogout, sy
             <li>Settings &gt; Developer Settings : copie ta clé API et ton identifiant d'athlète (i12345).</li>
             <li>Colle-les ici. Les séances envoyées arrivent dans le calendrier COROS (environ 7 jours à l'avance), puis sur la montre à la synchro.</li>
           </ol>
-          <Field label="Clé API intervals.icu"><input value={ivl.intervalsKey} onChange={(e) => setIvl({ ...ivl, intervalsKey: e.target.value })} autoCapitalize="none" /></Field>
-          <Field label="Identifiant d'athlète"><input value={ivl.intervalsAthlete} onChange={(e) => setIvl({ ...ivl, intervalsAthlete: e.target.value })} autoCapitalize="none" /></Field>
-          <button className="btn primary big" onClick={() => { update({ settings: { ...settings, ...ivl } }); setEdit(null); }}>Enregistrer</button>
+          <Field label="Clé API intervals.icu"><input value={ivl.key} onChange={(e) => setIvl({ ...ivl, key: e.target.value })} autoCapitalize="none" placeholder={links.intervals ? '•••••• (déjà enregistrée)' : ''} /></Field>
+          <Field label="Identifiant d'athlète"><input value={ivl.athlete} onChange={(e) => setIvl({ ...ivl, athlete: e.target.value })} autoCapitalize="none" placeholder="i12345" /></Field>
+          {err && <div className="warn">{err}</div>}
+          <p className="muted small">La clé est gardée sur ton serveur Lumio, jamais partagée avec ton frère. Elle sert aussi à récupérer tes activités COROS pour l'analyse.</p>
+          <button className="btn primary big" disabled={!ivl.key} onClick={async () => { try { await onIntervals(ivl.key, ivl.athlete); setEdit(null); } catch (e) { setErr(e.message); } }}>Enregistrer</button>
+          {links.intervals && <button className="btn ghost" onClick={async () => { await onIntervals('', ''); setEdit(null); }}>Retirer la clé</button>}
         </div>
       </Sheet>
     </div>

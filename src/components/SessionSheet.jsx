@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import ExerciseAnim from './ExerciseAnim.jsx';
+import Analysis, { AnalysisCard } from './Analysis.jsx';
 import { Field, Icon, Scale, Sheet } from './ui.jsx';
 import { fmtMin } from './SessionCard.jsx';
 import { BLOCS, CODES } from '../data/knowledge.js';
@@ -25,7 +26,7 @@ function splitContenu(contenu) {
   return { warm: parts[0], main: parts.slice(1, -1).join(' + ') || parts[1], cool: parts.length > 2 ? parts[parts.length - 1] : null };
 }
 
-export default function SessionSheet({ s, state, onClose, onSave, onMove, onExport, onShare, onExercise }) {
+export default function SessionSheet({ s, state, client, onClose, onSave, onMove, onExport, onShare, onExercise }) {
   const [mode, setMode] = useState(null); // 'done' | 'move'
   const [fb, setFb] = useState(s.feedback || { re: 6, sensations: 7, lever: 7, pain: 0, note: '' });
   const [kbMode, setKbMode] = useState(false);
@@ -38,7 +39,7 @@ export default function SessionSheet({ s, state, onClose, onSave, onMove, onExpo
   return (
     <Sheet open onClose={onClose} title={parse(s.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} full>
       <div className="s-head" style={{ '--c': c.color }}>
-        <span className="eyebrow">{c.label} · {BLOCS[s.bloc]?.label}{s.planWeek ? ` · semaine ${s.planWeek} du livre` : ''}</span>
+        <span className="eyebrow">{c.label} · {BLOCS[s.bloc]?.label || ''}{s.planWeek ? ` · semaine ${s.planWeek} du livre` : ''}</span>
         <h2>{s.title}</h2>
         <div className="pills">
           {s.minutes ? <span className="pill">{fmtMin(s.minutes)}</span> : null}
@@ -77,15 +78,23 @@ export default function SessionSheet({ s, state, onClose, onSave, onMove, onExpo
           {s.fiches.map((f) => <ExerciseRow key={f} id={f} onOpen={onExercise} kbMode={kbMode} />)}
         </>
       )}
-      {s.force?.length > 0 && Number(state.profile.kb) > 0 && (
+      {s.force?.length > 0 && (
         <>
-          <div className="section-title">Bonus force kettlebell ({state.profile.kb} kg)</div>
+          <div className="section-title">Force kettlebell{Number(state.profile.kb) > 0 ? ` (${state.profile.kb} kg)` : ''}</div>
           <p className="muted small">Les études montrent que la force lourde + la pliométrie améliorent l'économie de course. 1 à 2 fois par semaine, loin des séances dures.</p>
           {s.force.map((f) => <ExerciseRow key={f} id={f} onOpen={onExercise} />)}
         </>
       )}
       {(s.code === 'E' || s.code === 'X') && (
         <details className="card"><summary>Mobilité après la séance (10 min)</summary>{MOBILITE_SESSION.map((f) => <ExerciseRow key={f} id={f} onOpen={onExercise} />)}</details>
+      )}
+
+      {s.code !== 'M' && s.code !== 'C' && (
+        <>
+          <div className="section-title">Analyse de la séance</div>
+          <AnalysisCard analysis={s.analysis} />
+          {(s.done || s.date <= new Date().toISOString().slice(0, 10)) && <Analysis s={s} client={client} onDone={(analysis) => onSave({ ...s, done: true, analysis }, 'Séance analysée')} />}
+        </>
       )}
 
       {s.done && s.feedback && (
@@ -128,9 +137,9 @@ export default function SessionSheet({ s, state, onClose, onSave, onMove, onExpo
         <div className="actions">
           {s.code !== 'C' && <button className="btn primary" onClick={() => setMode('done')}><Icon name="check" /> {s.done ? 'Modifier mon retour' : 'J’ai fait la séance'}</button>}
           {!s.done && <button className="btn" onClick={() => setMode('move')}><Icon name="move" /> Déplacer</button>}
-          {s.code !== 'C' && !s.done && <button className="btn" onClick={() => onExport(s)}><Icon name="watch" /> Envoyer à ma montre</button>}
+          {s.code !== 'C' && s.code !== 'M' && !s.done && <button className="btn" onClick={() => onExport(s)}><Icon name="watch" /> Envoyer à ma montre</button>}
           <button className="btn" onClick={() => onShare(s)}><Icon name="send" /> Partager à mon frère</button>
-          {s.done && <button className="btn ghost" onClick={() => onSave({ ...s, done: false, feedback: null })}>Marquer comme non faite</button>}
+          {s.done && <button className="btn ghost" onClick={() => onSave({ ...s, done: false, feedback: null, analysis: null })}>Marquer comme non faite</button>}
         </div>
       )}
     </Sheet>

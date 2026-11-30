@@ -59,9 +59,10 @@ export function DaysForm({ p, set }) {
 }
 
 export default function Onboarding({ initial, onDone, onCancel }) {
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(initial?.profile?.name ? STEPS.indexOf('objectif') : 0);
+  const [noGoal, setNoGoal] = useState(false);
   const [p, setP] = useState({ ...emptyProfile, ...(initial?.profile || {}) });
-  const [goal, setGoal] = useState(initial?.goal || { name: '', date: addDays(today(), 90), distance: '', dplus: '', objective: 'finisher' });
+  const [goal, setGoal] = useState({ name: '', date: addDays(today(), 90), distance: '', dplus: '', objective: 'finisher' });
   const sug = suggestLevel(p);
   const level = p.level || sug;
   const id = STEPS[step];
@@ -72,13 +73,13 @@ export default function Onboarding({ initial, onDone, onCancel }) {
     experience: p.years !== '',
     blessures: true,
     semaine: p.days.length >= 3 && p.days.includes(p.longDay),
-    objectif: goal.name && goal.date && Number(goal.distance) > 0,
+    objectif: noGoal || (goal.name && goal.date && Number(goal.distance) > 0),
     niveau: true,
   }[id];
 
   const next = () => {
     if (step < STEPS.length - 1) setStep(step + 1);
-    else onDone({ ...p, level }, { ...goal, format: formatFor(goal.distance) });
+    else onDone({ ...p, level }, noGoal ? null : { ...goal, format: formatFor(goal.distance) });
   };
 
   return (
@@ -144,7 +145,21 @@ export default function Onboarding({ initial, onDone, onCancel }) {
 
       {id === 'semaine' && (<><h1>Tes jours d'entraînement</h1><DaysForm p={p} set={setP} /></>)}
 
-      {id === 'objectif' && (<><h1>Ton objectif</h1><GoalForm goal={goal} setGoal={setGoal} /></>)}
+      {id === 'objectif' && (
+        <>
+          <h1>Ton objectif</h1>
+          <div className="seg">
+            <button type="button" className={!noGoal ? 'on' : ''} onClick={() => setNoGoal(false)}>Une course</button>
+            <button type="button" className={noGoal ? 'on' : ''} onClick={() => setNoGoal(true)}>Pas d'objectif</button>
+          </div>
+          {noGoal ? (
+            <div className="card glass">
+              <b>Entraînement libre</b>
+              <p className="muted small">Sans course en vue, le livre conseille de garder au moins 1/3 de ta charge pour ne pas perdre tes acquis. Je te prépare des semaines équilibrées : 1 séance intense qui tourne (30/30, côtes, fartlek, côtes longues), du footing facile, du renfo et une sortie longue, avec une semaine plus légère toutes les 4 semaines. Tu pourras ajouter une course quand tu veux.</p>
+            </div>
+          ) : <GoalForm goal={goal} setGoal={setGoal} />}
+        </>
+      )}
 
       {id === 'niveau' && (
         <>
@@ -156,7 +171,7 @@ export default function Onboarding({ initial, onDone, onCancel }) {
               <span className="muted small">{l.desc}</span>
             </button>
           ))}
-          {formatFor(goal.distance) === 'ultra' && Number(p.years) < 2 && <div className="warn">Le livre conseille 2-3 ans de trail et une course de 42-80 km avant un ultra.</div>}
+          {!noGoal && formatFor(goal.distance) === 'ultra' && Number(p.years) < 2 && <div className="warn">Le livre conseille 2-3 ans de trail et une course de 42-80 km avant un ultra.</div>}
         </>
       )}
 
