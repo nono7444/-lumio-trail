@@ -118,7 +118,7 @@ export default function Profile({ state, update, onReplan, onLogout, onDeletePla
 
       <Sheet open={edit === 'strava'} onClose={() => setEdit(null)} title="Strava" full>
         <div className="card glass">
-          <p>Strava sert à voir les sorties de ton frère dans l'onglet Équipe, et à analyser tes séances si tu n'as pas COROS.</p>
+          <p>Strava sert à voir tes sorties et celles de ton frère (avec le parcours) dans l'onglet Activités.</p>
           {links.strava ? (
             <button className="btn" onClick={() => { onStravaOff(); setEdit(null); }}>Déconnecter Strava</button>
           ) : links.stravaAvailable === false ? (
