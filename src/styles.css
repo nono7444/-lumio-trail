@@ -514,9 +514,14 @@ table.reps { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8p
 .kudo-btn.on { background: rgba(52,226,166,.22); color: var(--mint); border-color: rgba(52,226,166,.5); transform: scale(1.08); }
 
 /* ——— v1.3 : corrections visuelles ——— */
-/* Bandeau flou sous la barre d'état pour que le contenu ne passe pas sous l'heure */
-.app::before { content: ''; position: fixed; left: 0; right: 0; top: 0; height: var(--safe-top); z-index: 60; background: rgba(8, 12, 11, .72); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); pointer-events: none; }
-.onb::before { content: ''; position: fixed; left: 0; right: 0; top: 0; height: var(--safe-top); z-index: 60; background: rgba(8, 12, 11, .72); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); pointer-events: none; }
+/* Haut d'écran façon iOS 26 : flou progressif transparent, sans bandeau */
+.topfade { position: fixed; left: 0; right: 0; top: 0; height: calc(var(--safe-top) + 28px); z-index: 60; pointer-events: none;
+  background: linear-gradient(180deg, rgba(7, 10, 9, .38) 0%, rgba(7, 10, 9, .14) 55%, rgba(7, 10, 9, 0) 100%);
+  -webkit-backdrop-filter: blur(10px) saturate(160%); backdrop-filter: blur(10px) saturate(160%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%); }
+/* Pas de barre de défilement visible */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }
 /* Champ date iOS qui débordait de la carte */
 input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; text-align: left; min-height: 48px; }
 input[type="date"]::-webkit-date-and-time-value { text-align: left; }
@@ -644,3 +649,61 @@ input[type="range"] { padding: 0; background: transparent; accent-color: var(--m
 .pl-pause.sm i { width: 3px; height: 11px; border-radius: 1px; background: #fff; }
 .pl-paused { position: absolute; inset: 0; z-index: 5; background: rgba(5,8,7,.78); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 30px; }
 .pl-paused b { font-size: 30px; }
+
+/* ——— Barre d'onglets « Liquid Glass » ——— */
+.tabbar {
+  background: linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,.04) 100%), rgba(22, 26, 25, .18);
+  -webkit-backdrop-filter: blur(22px) saturate(220%) brightness(1.08); backdrop-filter: blur(22px) saturate(220%) brightness(1.08);
+  border: 1px solid rgba(255,255,255,.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(255,255,255,.08), inset 0 0 18px rgba(255,255,255,.06), 0 12px 36px rgba(0,0,0,.35);
+  overflow: hidden;
+}
+.tabbar::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(120% 80% at 50% -30%, rgba(255,255,255,.28), transparent 60%); mix-blend-mode: screen; }
+.tabbar button { position: relative; z-index: 1; color: rgba(255,255,255,.92); text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.tabbar button svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+.tabbar button.on { background: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.10)); color: var(--mint);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(0,0,0,.12), 0 4px 14px rgba(0,0,0,.25); }
+
+/* ——— Glisser-déposer v2 ——— */
+.drag-item, .drag-item * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.drag-item { touch-action: pan-y; transition: opacity .15s, transform .15s; }
+.drag-item.placeholder { opacity: .25; transform: scale(.98); }
+.s-grip { touch-action: none; }
+body.is-dragging, body.is-dragging * { -webkit-user-select: none !important; user-select: none !important; cursor: grabbing; }
+.day-drop { position: relative; transition: background .15s, box-shadow .15s; margin: 0 8px; padding: 0 0 4px; }
+.day-drop.dragging { background: transparent; }
+.day-drop.over { background: rgba(52, 226, 166, .10); box-shadow: inset 0 0 0 1.5px rgba(52, 226, 166, .55); }
+.day-drop.over.same { background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.15); }
+.day-drop .drop-hint { position: absolute; left: 12px; right: 12px; top: 34px; bottom: 8px; margin: 0; display: grid; place-items: center; border: 1.5px dashed rgba(52,226,166,.7); border-radius: 20px; background: rgba(8, 20, 16, .72); color: var(--mint); font-weight: 700; text-transform: capitalize; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); z-index: 2; pointer-events: none; }
+.drag-ghost { position: fixed; z-index: 300; pointer-events: none; transform: scale(1.03) rotate(-1deg); filter: drop-shadow(0 18px 30px rgba(0,0,0,.55)); }
+.drag-ghost .session { margin: 0; width: 100%; border-color: var(--mint); background: rgba(24, 32, 30, .92); }
+
+/* ——— Thème de Noël ——— */
+.switch { width: 50px; height: 30px; border-radius: 15px; background: rgba(255,255,255,.16); position: relative; flex: none; transition: background .2s; }
+.switch i { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 12px; background: #fff; transition: transform .2s; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.switch.on { background: var(--mint); }
+.switch.on i { transform: translateX(20px); }
+.snow { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 1; }
+.garland { position: fixed; left: 0; right: 0; top: var(--safe-top); height: 30px; z-index: 61; pointer-events: none; }
+.garland svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.garland i { position: absolute; width: 7px; height: 10px; border-radius: 50% 50% 45% 45%; box-shadow: 0 0 10px currentColor; animation: twinkle 1.8s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: 1; filter: brightness(1.2); } 50% { opacity: .35; filter: brightness(.7); } }
+.app.noel { --mint: #ff5468; }
+.app.noel .bg { background:
+  radial-gradient(60% 40% at 15% 8%, rgba(227, 38, 59, 0.30), transparent 70%),
+  radial-gradient(50% 35% at 90% 22%, rgba(255, 210, 63, 0.16), transparent 70%),
+  radial-gradient(70% 45% at 50% 100%, rgba(20, 90, 60, 0.45), transparent 70%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='xMidYMax slice'%3E%3Cpath d='M0 520 80 430l50 50 70-110 80 120 50-50 70 90v350H0z' fill='%23e8f1f4' opacity='.10'/%3E%3Cpath d='M0 620 60 570l60 40 80-80 70 70 60-30 70 50v180H0z' fill='%230c2820' opacity='.8'/%3E%3Cg fill='%230f3a2a'%3E%3Cpath d='M40 640l18-50 18 50z'/%3E%3Cpath d='M320 660l22-62 22 62z'/%3E%3Cpath d='M270 690l14-40 14 40z'/%3E%3C/g%3E%3C/svg%3E") bottom / cover no-repeat,
+  linear-gradient(180deg, #1a0d10 0%, #0a0f0d 55%); }
+.app.noel .btn.primary, .app.noel .launch { background: linear-gradient(180deg, #ff6b7c, #d92a40); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 8px 24px rgba(217,42,64,.35); }
+.app.noel .tabbar button.on { color: #ffd23f; }
+.app.noel .seg button.on, .app.noel .chip.on, .app.noel .switch.on { background: #d92a40; color: #fff; }
+.app.noel .hero h1 { text-shadow: 0 0 24px rgba(255, 84, 104, .35); }
+.app.noel .page { position: relative; z-index: 2; }
+.app.noel .tabbar { z-index: 40; }
+.av-wrap { position: relative; display: inline-block; }
+.santa-hat { position: absolute; width: 40px; top: -18px; left: 10px; transform: rotate(-12deg); pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
+.ex-duo { display: flex; flex-direction: column; gap: 10px; }
+.ex-duo > div { position: relative; }
+.ex-duo-l { position: absolute; left: 26px; bottom: 12px; font-size: 13px; font-weight: 700; background: rgba(0,0,0,.55); padding: 4px 10px; border-radius: 99px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }

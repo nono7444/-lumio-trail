@@ -272,6 +272,34 @@ export const ANIMS = {
     [[0, {}], [0.25, { hip: [-16, 52], torso: 32, hN: [-24, -40, 's'], hF: [-26, -40, 's'] }], [0.35, { hip: [-16, 52], torso: 32, hN: [-24, -40, 's'], hF: [-26, -40, 's'] }], [0.5, { hip: [0, 118], torso: -2, fN: [8, 30], fF: [0, 30], hN: [10, 58, 's'], hF: [8, 58, 's'] }], [0.65, { hip: [-10, 70], torso: 18 }], [0.8, {}]],
     { stance: 18, flare: 5 }
   ),
+  // CMJ : descente rapide sans pause (bras en arrière) puis extension explosive, bras vers le haut
+  cmj: make(
+    { ...ST, hN: [6, -50, 's'], hF: [4, -50, 's'], fN: [6, 5], fF: [-2, 5] },
+    2.2,
+    [
+      [0, {}],
+      [0.1, {}],
+      [0.28, { hip: [-15, 56], torso: 30, hN: [-30, -34, 's'], hF: [-32, -34, 's'] }],
+      [0.38, { hip: [1, 97], torso: 0, fN: [8, 9], fF: [0, 9], faN: -38, hN: [16, 46, 's'], hF: [14, 46, 's'] }],
+      [0.48, { hip: [1, 120], torso: -2, fN: [9, 32], fF: [1, 32], faN: -30, hN: [10, 60, 's'], hF: [8, 60, 's'] }],
+      [0.6, { hip: [-6, 84], torso: 12, hN: [16, -24, 's'], hF: [14, -24, 's'] }],
+      [0.68, { hip: [-12, 70], torso: 22, hN: [18, -30, 's'], hF: [16, -30, 's'] }],
+      [0.86, {}],
+    ],
+    { stance: 18, flare: 5 }
+  ),
+  // Foulées bondissantes : bonds alternés, genou haut devant, jambe de poussée tendue derrière, bras opposés
+  bounding: make(
+    { hip: [0, 88], torso: 10, fN: [-38, 7], fF: [30, 52], faN: -55, faF: 5, hN: [26, -8, 's'], hF: [-26, -34, 's'] },
+    1.5,
+    [
+      [0, {}],
+      [0.25, { hip: [4, 100], torso: 8, fN: [-40, 26], fF: [36, 40], faN: -40, faF: 0, hN: [22, -4, 's'], hF: [-22, -30, 's'] }],
+      [0.5, { fN: [30, 52], fF: [-38, 7], faN: 5, faF: -55, hN: [-26, -34, 's'], hF: [26, -8, 's'] }],
+      [0.75, { hip: [4, 100], torso: 8, fN: [36, 40], fF: [-40, 26], faN: 0, faF: -40, hN: [-22, -30, 's'], hF: [22, -4, 's'] }],
+    ],
+    { stance: 9, flare: 2, view: [0, 92] }
+  ),
   stepUp: make(
     { hip: [2, 92], torso: 6, fN: [30, 46], fF: [-8, 5], hN: [-14, -50, 's'], hF: [14, -50, 's'] },
     1.8,

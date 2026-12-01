@@ -11,7 +11,9 @@ export function ExerciseDetail({ id, onClose, level = 0 }) {
   if (!ex) return null;
   return (
     <Sheet open onClose={onClose} title={ex.nom} full>
-      <ExerciseAnim id={ex.anim} className="ex-big" />
+      {ex.anims ? (
+        <div className="ex-duo">{ex.anims.map(([a, label]) => <div key={a}><ExerciseAnim id={a} className="ex-big" /><span className="ex-duo-l">{label}</span></div>)}</div>
+      ) : <ExerciseAnim id={ex.anim} className="ex-big" />}
       <div className="card glass">
         <h3>{ex.nom}</h3>
         {ex.but && <p className="muted">{ex.but}</p>}

@@ -16,6 +16,7 @@ import { strengthOf, updateStrength } from './lib/strength.js';
 import SessionSheet from './components/SessionSheet.jsx';
 import RacePredictor from './components/RacePredictor.jsx';
 import WeekReview from './components/WeekReview.jsx';
+import Snow, { Garland } from './components/Snow.jsx';
 import InjurySheet from './components/InjurySheet.jsx';
 import { Icon, Toast } from './components/ui.jsx';
 import { loadState, saveState } from './lib/storage.js';
@@ -221,8 +222,10 @@ export default function App() {
   }[tab];
 
   return (
-    <div className="app">
+    <div className={`app ${state.theme === 'noel' ? 'noel' : ''}`}>
       <div className="bg" />
+      {state.theme === 'noel' && <><Snow /><Garland /></>}
+      <div className="topfade" />
       {tab === 'library' && <button className="round glass-btn back-btn" onClick={() => setTab('home')}><Icon name="back" /></button>}
       {page}
       <nav className="tabbar">

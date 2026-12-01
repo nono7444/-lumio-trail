@@ -211,12 +211,18 @@ def pose_body(b, f):
     b['head'].place(f['head'])
     # Cheveux : légèrement en arrière et au-dessus du visage
     d = math.radians(f['faceDir'])
-    up = [math.sin(d), math.cos(d)]
-    fwd = [math.cos(d), -math.sin(d)]
     h = f['head']
-    b['hair'].place([h[0] + up[0] * 2.5 - fwd[0] * 2, h[1] + up[1] * 2.5 - fwd[1] * 2, h[2]])
-    b['hair'].o.rotation_euler = (0, -d, 0)
-    b['nose'].place([h[0] + fwd[0] * 10, h[1] + fwd[1] * 10, h[2]])
+    if f.get('faceVec'):
+        fv, hu = f['faceVec'], f.get('headUp', [0, 1, 0])
+        b['hair'].place([h[i] + hu[i] * 2.5 - fv[i] * 2 for i in range(3)])
+        b['hair'].o.rotation_euler = (math.radians(90), 0, 0)
+        b['nose'].place([h[i] + fv[i] * 10 for i in range(3)])
+    else:
+        up = [math.sin(d), math.cos(d)]
+        fwd = [math.cos(d), -math.sin(d)]
+        b['hair'].place([h[0] + up[0] * 2.5 - fwd[0] * 2, h[1] + up[1] * 2.5 - fwd[1] * 2, h[2]])
+        b['hair'].o.rotation_euler = (0, -d, 0)
+        b['nose'].place([h[0] + fwd[0] * 10, h[1] + fwd[1] * 10, h[2]])
     for side, hip, sh in (('R', 'hipR', 'shR'), ('L', 'hipL', 'shL')):
         b['thigh' + side].place(f[hip], f['knee' + side])
         b['shin' + side].place(f['knee' + side], f['ankle' + side])

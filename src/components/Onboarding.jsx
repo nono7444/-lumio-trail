@@ -120,6 +120,7 @@ export default function Onboarding({ initial, onDone, onCancel }) {
 
   return (
     <div className="onb">
+      <div className="topfade" />
       <div className="onb-top">
         <button className="round" onClick={() => (step ? setStep(step - 1) : onCancel?.())} disabled={!step && !onCancel}><Icon name="back" /></button>
         <div className="progress"><div style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></div>

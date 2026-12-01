@@ -60,6 +60,14 @@ export default function Profile({ state, update, onReplan, onLogout, onDeletePla
         <button className="list-row" onClick={() => open('jours')}><span>Jours d'entraînement</span><span className="muted">{profile.days.length} jours</span></button>
       </div>
 
+      <div className="section-title">Apparence</div>
+      <div className="card glass list">
+        <button className="list-row" onClick={() => update({ theme: state.theme === 'noel' ? null : 'noel' })}>
+          <span>🎄 Thème de Noël <span className="muted small">neige, guirlande, couleurs</span></span>
+          <span className={`switch ${state.theme === 'noel' ? 'on' : ''}`}><i /></span>
+        </button>
+      </div>
+
       <div className="section-title">Connexions</div>
       <div className="card glass list">
         <button className="list-row" onClick={() => open('connexion')}><span>Serveur Lumio</span><span className="muted">✅ {settings.userName}</span></button>

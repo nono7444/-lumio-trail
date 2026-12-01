@@ -38,6 +38,9 @@ jobs:
       - name: Synchroniser
         run: npx cap sync ios
 
+      - name: Masquer les barres de défilement natives
+        run: python3 scripts/ios-patch.py ios/App/App/AppDelegate.swift
+
       - name: Réglages Info.plist (nom, portrait, version)
         run: |
           PL=ios/App/App/Info.plist

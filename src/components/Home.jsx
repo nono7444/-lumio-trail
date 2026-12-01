@@ -17,6 +17,17 @@ export function Hero({ title, sub, children }) {
   );
 }
 
+function SantaHat() {
+  return (
+    <svg className="santa-hat" viewBox="0 0 64 48" aria-hidden="true">
+      <path d="M8 38 C14 14 34 2 52 10 C46 16 44 24 46 34 Z" fill="#e3263b" />
+      <path d="M52 10 C58 12 60 20 58 26" stroke="#e3263b" strokeWidth="7" fill="none" strokeLinecap="round" />
+      <circle cx="58" cy="28" r="6" fill="#fff" />
+      <rect x="4" y="34" width="46" height="11" rx="5.5" fill="#fff" />
+    </svg>
+  );
+}
+
 export default function Home({ state, onOpen, go, onInjury, onAddGoal, onReview }) {
   const { profile, goal, sessions, injury } = state;
   const t = today();
@@ -34,11 +45,11 @@ export default function Home({ state, onOpen, go, onInjury, onAddGoal, onReview 
   return (
     <div className="page">
       <div className="page-head">
-        <Avatar src={profile.avatar} name={profile.name} size={46} onClick={() => go('profile')} />
+        <span className="av-wrap"><Avatar src={profile.avatar} name={profile.name} size={46} onClick={() => go('profile')} />{state.theme === 'noel' && <SantaHat />}</span>
         <div><span className="muted small">{parse(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} / {parse(t).toLocaleDateString('fr-FR', { weekday: 'short' })}</span><h1>Aujourd'hui</h1></div>
       </div>
       <Hero
-        title={`Salut ${profile.name} 👋`}
+        title={state.theme === 'noel' ? `Joyeux Noël ${profile.name} 🎄` : `Salut ${profile.name} 👋`}
         sub={goal ? `${goal.name} · ${goal.distance} km${goal.dplus ? ` · ${goal.dplus} m D+` : ''} · J-${Math.max(0, daysBetween(t, goal.date))}` : 'Entraînement libre, sans objectif pour l’instant'}
       />
 

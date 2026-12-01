@@ -26,7 +26,7 @@ export default function SessionCard({ s, onOpen, active, handleProps }) {
           {(s.code === 'I' || s.code === 'S') && <WorkoutChart s={s} color={c.color} height={22} className="mini" />}
         </span>
       </button>
-      {handleProps && !s.done && <span className="s-grip" {...handleProps} aria-label="Déplacer"><Icon name="grip" size={22} /></span>}
+      {handleProps && !s.done && <span className="s-grip" aria-label="Déplacer"><Icon name="grip" size={22} /></span>}
     </div>
   );
 }

@@ -83,18 +83,19 @@ export function buildWorkout(s, state) {
     const blocks = parseDose(dose);
     steps.push({ kind: 'prep', nom: ex.nom, anim: ex.anim, sec: k === 0 ? 15 : 0, dose, info: `Exercice ${k + 1}/${circuit.length}`, cue: ex.consignes?.[0] || ex.but || '' });
     blocks.forEach((b) => {
+      const bAnim = (ex.blockAnims || []).find(([re]) => re.test(`${b.label || ''} ${b.raw}`))?.[1] || ex.anim;
       const sides = b.perSide ? [/côté/.test(b.raw) ? 'Côté gauche' : 'Jambe gauche', /côté/.test(b.raw) ? 'Côté droit' : 'Jambe droite'] : [null];
       for (let i = 1; i <= b.sets; i++) {
         sides.forEach((side, j) => {
           steps.push({
-            kind: 'work', exId: x.id, nom: ex.nom, anim: ex.anim, dose,
+            kind: 'work', exId: x.id, nom: (ex.anims || []).find(([a]) => a === bAnim)?.[1] || ex.nom, anim: bAnim, dose,
             sec: b.sec || null, reps: b.reps, dist: b.dist, what: b.what, block: b.label,
             info: `${b.label ? `${b.label} · ` : ''}Série ${i}/${b.sets}${side ? ` · ${side}` : ''}`,
             cue: ex.consignes?.[(i - 1) % (ex.consignes?.length || 1)] || '',
           });
-          if (side && j === 0 && b.sec) steps.push({ kind: 'switch', nom: 'Change de côté', anim: ex.anim, sec: 5, info: sides[1] });
+          if (side && j === 0 && b.sec) steps.push({ kind: 'switch', nom: 'Change de côté', anim: bAnim, sec: 5, info: sides[1] });
         });
-        if (i < b.sets) steps.push({ kind: 'rest', nom: 'Récupération', anim: ex.anim, sec: rest, info: `Prochaine série : ${ex.nom}` });
+        if (i < b.sets) steps.push({ kind: 'rest', nom: 'Récupération', anim: bAnim, sec: rest, info: `Prochaine série : ${ex.nom}` });
       }
     });
     const next = circuit[k + 1] && EXERCISES[circuit[k + 1].id];

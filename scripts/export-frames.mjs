@@ -84,6 +84,42 @@ for (const [id, anim] of Object.entries(ANIMS)) {
   };
 }
 
+// ---------- Planche latérale : couché sur le côté gauche, appui avant-bras, tête vers +x, poitrine vers +z ----------
+function sidePlank(u) {
+  const ez = (t) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, t)));
+  // 0-0.18 : bassin monte ; 0.3-0.45 bras du dessus vers le plafond ; tenue ; 0.7-0.8 bras redescend ; 0.82-0.98 bassin redescend
+  const lift = u < 0.18 ? ez(u / 0.18) : u < 0.82 ? 1 : 1 - ez((u - 0.82) / 0.16);
+  const arm = u < 0.3 ? 0 : u < 0.45 ? ez((u - 0.3) / 0.15) : u < 0.7 ? 1 : u < 0.8 ? 1 - ez((u - 0.7) / 0.1) : 0;
+  const r = (v) => +v.toFixed(2);
+  const P = (x, y, z = 0) => [r(x), r(y), r(z)];
+  const shLy = 31;
+  const ankLy = 5;
+  const hipX = -6;
+  const lineY = ankLy + (shLy - ankLy) * ((hipX + 80) / 130);
+  const hipLy = 6 + (lineY - 6) * lift;
+  const hipRy = hipLy + 18;
+  const kneeX = -44;
+  const kneeLy = ankLy + (hipLy - ankLy) * ((kneeX + 80) / (hipX + 80));
+  const handR = arm > 0 ? [50, 65 + 28 + 26 * arm, 6 * (1 - arm)] : [hipX + 10, hipRy + 4, 8];
+  const elbowR = arm > 0 ? [50, 65 + 28 * Math.max(arm, 0.4), 4 * (1 - arm)] : [hipX + 30, hipRy + 18, 6];
+  return {
+    pelvis: P(hipX, (hipLy + hipRy) / 2), hipL: P(hipX, hipLy), hipR: P(hipX, hipRy),
+    chest: P(50, shLy + 17), shL: P(50, shLy), shR: P(50, shLy + 34),
+    neck: P(62, shLy + 18), head: P(76, shLy + 19),
+    kneeL: P(kneeX, kneeLy, 2), ankleL: P(-80, ankLy), toeL: P(-78, ankLy, 16),
+    kneeR: P(kneeX, kneeLy + 17, 2), ankleR: P(-80, ankLy + 15), toeR: P(-78, ankLy + 15, 16),
+    elbowL: P(50, 3, 0), handL: P(52, 3, 27),
+    elbowR: P(...elbowR), handR: P(...handR),
+    faceDir: 90, faceVec: [0.15, 0, 1], headUp: [1, 0.1, 0],
+  };
+}
+if (!only || only.includes('laterale')) {
+  const fps = 12;
+  const cycle = 6;
+  const n = cycle * fps;
+  out.laterale = { fps, view: [-4, 44], zoom: 0.9, cam: { az: 30, el: 13 }, props: [], frames: Array.from({ length: n }, (_, f) => sidePlank(f / n)) };
+}
+
 mkdirSync('/tmp/trail-frames', { recursive: true });
 writeFileSync('/tmp/trail-frames/frames.json', JSON.stringify(out));
 console.log('Exporté :', Object.keys(out).length, 'exercices');

@@ -45,19 +45,57 @@ function lerpVal(a, b, t) {
   return t < 0.5 ? a : b;
 }
 
+// Courbe continue entre les positions clés (Hermite cubique monotone, en boucle) :
+// la vitesse ne retombe plus à zéro à chaque clé, les transitions entre deux mouvements sont fluides,
+// et deux clés identiques restent un vrai temps de pause (pas de dépassement).
+function slope(d0, d1) {
+  if (d0 * d1 <= 0) return 0;
+  const m = (d0 + d1) / 2;
+  const lim = 3 * Math.min(Math.abs(d0), Math.abs(d1));
+  return Math.sign(m) * Math.min(Math.abs(m), lim);
+}
+function hermite(p0, p1, p2, p3, t0, t1, t2, t3, s) {
+  if (typeof p1 === 'number' && typeof p2 === 'number') {
+    const q0 = typeof p0 === 'number' ? p0 : p1;
+    const q3 = typeof p3 === 'number' ? p3 : p2;
+    const h = t2 - t1 || 1;
+    const d0 = (p1 - q0) / (t1 - t0 || 1);
+    const d1 = (p2 - p1) / h;
+    const d2 = (q3 - p2) / (t3 - t2 || 1);
+    const m1 = slope(d0, d1);
+    const m2 = slope(d1, d2);
+    const s2 = s * s, s3 = s2 * s;
+    return (2 * s3 - 3 * s2 + 1) * p1 + (s3 - 2 * s2 + s) * h * m1 + (-2 * s3 + 3 * s2) * p2 + (s3 - s2) * h * m2;
+  }
+  if (Array.isArray(p1)) return p1.map((v, i) => hermite(p0?.[i], v, p2?.[i] ?? v, p3?.[i], t0, t1, t2, t3, s));
+  if (p1 && typeof p1 === 'object') {
+    const o = {};
+    for (const k of Object.keys(p1)) o[k] = hermite(p0?.[k], p1[k], p2?.[k] ?? p1[k], p3?.[k], t0, t1, t2, t3, s);
+    return o;
+  }
+  return s < 0.5 ? p1 : (p2 ?? p1);
+}
+
 export function poseAt(anim, time) {
   const keys = anim.keys;
+  const n = keys.length;
   const u = ((time % anim.cycle) + anim.cycle) % anim.cycle / anim.cycle;
-  let i = keys.length - 1;
-  for (let k = 0; k < keys.length; k++) if (keys[k].t <= u) i = k;
-  const a = keys[i];
-  const b = keys[(i + 1) % keys.length];
-  const tb = b.t > a.t ? b.t : b.t + 1;
-  const span = tb - a.t || 1;
-  const f = ease((u - a.t) / span);
-  const pose = lerpVal(a.pose, b.pose, f);
+  let i = n - 1;
+  for (let k = 0; k < n; k++) if (keys[k].t <= u) i = k;
+  // Temps « dépliés » autour du segment courant (la boucle se referme sur elle-même)
+  const at = (k) => {
+    const idx = ((k % n) + n) % n;
+    const wrap = Math.floor(k / n);
+    return { key: keys[idx], t: keys[idx].t + wrap };
+  };
+  const A = at(i - 1), B = at(i), C = at(i + 1), D = at(i + 2);
+  let uu = u;
+  if (uu < B.t) uu += 1;
+  const span = C.t - B.t || 1;
+  const sLin = Math.max(0, Math.min(1, (uu - B.t) / span));
+  const pose = n < 2 ? { ...B.key.pose } : hermite(A.key.pose, B.key.pose, C.key.pose, D.key.pose, A.t, B.t, C.t, D.t, sLin);
   // Le sens de pliage des coudes / genoux ne s'interpole pas
-  for (const k of ['kN', 'kF', 'eN', 'eF']) pose[k] = f < 0.5 ? a.pose[k] : b.pose[k];
+  for (const k of ['kN', 'kF', 'eN', 'eF']) pose[k] = sLin < 0.5 ? B.key.pose[k] : C.key.pose[k];
   return { pose, u };
 }
 
