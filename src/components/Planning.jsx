@@ -7,7 +7,7 @@ import { addDays, daysBetween, monday, parse, today, weekOf } from '../lib/plan.
 
 const short = (s) => parse(s).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 
-export default function Planning({ state, onOpen, onMove, onExportWeek }) {
+export default function Planning({ state, onOpen, onMove, onExportWeek, onProgram, corosOn }) {
   const { sessions, goal } = state;
   const t = today();
   const first = monday(sessions[0]?.date || t);
@@ -34,7 +34,10 @@ export default function Planning({ state, onOpen, onMove, onExportWeek }) {
   return (
     <div className="page">
       <Hero title={bloc?.label || 'Planning'} sub={goal ? `${weeksLeft} semaine${weeksLeft > 1 ? 's' : ''} avant ${goal.name}` : 'Entraînement libre'}>
-        <button className="hero-action" onClick={() => onExportWeek(wk)} aria-label="Envoyer à COROS"><Icon name="watch" /></button>
+        <div className="hero-actions">
+          <button className="pill-btn" onClick={onProgram}><Icon name="list" size={16} /> Programme</button>
+          {corosOn && <button className="pill-btn coros" onClick={() => onExportWeek(wk)} aria-label="Envoyer la semaine à COROS"><Icon name="watch" size={16} /> COROS</button>}
+        </div>
       </Hero>
       <div className="week-tabs" ref={tabs}>
         {Array.from({ length: count }, (_, i) => {
@@ -47,7 +50,7 @@ export default function Planning({ state, onOpen, onMove, onExportWeek }) {
         <h2 className="h-count">Séances {done}/{wk.length}</h2>
         <div className="bar"><div style={{ width: `${wk.length ? (done / wk.length) * 100 : 0}%` }} /></div>
         {bloc && <p className="muted small">{wk[0]?.sousTitre || bloc.desc}</p>}
-        <p className="muted small">Pour déplacer une séance : maintiens-la puis glisse-la sur un autre jour, ou ouvre-la et touche « Déplacer ».</p>
+        <p className="muted small">Pour déplacer une séance, attrape la poignée ⋮⋮ à droite et glisse-la sur un autre jour.</p>
       </div>
       {days.map((d) => {
         const list = wk.filter((s) => s.date === d);
@@ -56,8 +59,6 @@ export default function Planning({ state, onOpen, onMove, onExportWeek }) {
             key={d}
             className={`day-drop ${drag ? 'dragging' : ''}`}
             data-date={d}
-            onDragOver={(e) => drag && e.preventDefault()}
-            onDrop={(e) => { e.preventDefault(); if (drag) onMove(drag, d); setDrag(null); }}
           >
             <div className={`day-label ${d === t ? 'today' : ''}`}>{d === t ? "Aujourd'hui" : parse(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}</div>
             {list.map((s) => (
@@ -75,68 +76,50 @@ export default function Planning({ state, onOpen, onMove, onExportWeek }) {
   );
 }
 
-// Glisser-déposer tactile : appui long puis glisser vers un autre jour
+// Glisser-déposer : on attrape la poignée ⋮⋮ et on glisse la séance sur un autre jour
 function DragItem({ s, onOpen, active, onStart, onEnd }) {
-  const timer = useRef(null);
-  const [lifted, setLifted] = useState(false);
-  const [dy, setDy] = useState(0);
+  const [dy, setDy] = useState(null);
   const start = useRef(0);
-  const moved = useRef(false);
-  const liftedRef = useRef(false);
-  const el = useRef(null);
-  useEffect(() => {
-    const node = el.current;
-    const block = (e) => { if (liftedRef.current) e.preventDefault(); };
-    node?.addEventListener('touchmove', block, { passive: false });
-    return () => node?.removeEventListener('touchmove', block);
-  }, []);
-
-  const down = (e) => {
-    if (s.done) return;
-    start.current = e.touches[0].clientY;
-    moved.current = false;
-    timer.current = setTimeout(() => { liftedRef.current = true; setLifted(true); onStart(); navigator.vibrate?.(15); }, 380);
-  };
-  const move = (e) => {
-    const y = e.touches[0].clientY;
-    if (!liftedRef.current) { if (Math.abs(y - start.current) > 8) clearTimeout(timer.current); return; }
-    moved.current = true;
-    setDy(y - start.current);
-    document.querySelectorAll('.day-drop').forEach((el) => {
-      const r = el.getBoundingClientRect();
-      el.classList.toggle('over', y >= r.top && y <= r.bottom);
-    });
-  };
-  const up = (e) => {
-    clearTimeout(timer.current);
-    if (!liftedRef.current) return;
-    liftedRef.current = false;
-    const y = e.changedTouches[0].clientY;
+  const over = (y) => {
     let date = null;
     document.querySelectorAll('.day-drop').forEach((el) => {
       const r = el.getBoundingClientRect();
-      if (y >= r.top && y <= r.bottom) date = el.dataset.date;
-      el.classList.remove('over');
+      const hit = y >= r.top && y <= r.bottom;
+      el.classList.toggle('over', hit);
+      if (hit) date = el.dataset.date;
     });
-    setLifted(false);
-    setDy(0);
-    onEnd(moved.current ? date : null);
+    return date;
   };
-
+  const handleProps = {
+    onPointerDown: (e) => {
+      e.preventDefault();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      start.current = e.clientY;
+      setDy(0);
+      onStart();
+      navigator.vibrate?.(12);
+    },
+    onPointerMove: (e) => {
+      if (dy === null) return;
+      setDy(e.clientY - start.current);
+      over(e.clientY);
+      const edge = 90;
+      if (e.clientY < edge) window.scrollBy(0, -12);
+      else if (e.clientY > window.innerHeight - edge - 90) window.scrollBy(0, 12);
+    },
+    onPointerUp: (e) => {
+      if (dy === null) return;
+      const date = over(e.clientY);
+      document.querySelectorAll('.day-drop').forEach((el) => el.classList.remove('over'));
+      setDy(null);
+      onEnd(date);
+    },
+    onPointerCancel: () => { setDy(null); onEnd(null); },
+    style: { touchAction: 'none' },
+  };
   return (
-    <div
-      ref={el}
-      className={`drag-item ${lifted ? 'lifted' : ''}`}
-      style={lifted ? { transform: `translateY(${dy}px)` } : undefined}
-      draggable={!s.done}
-      onDragStart={onStart}
-      onDragEnd={() => onEnd(null)}
-      onTouchStart={down}
-      onTouchMove={move}
-      onTouchEnd={up}
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      <SessionCard s={s} onOpen={(x) => !lifted && onOpen(x)} active={active} />
+    <div className={`drag-item ${dy !== null ? 'lifted' : ''}`} style={dy !== null ? { transform: `translateY(${dy}px)` } : undefined}>
+      <SessionCard s={s} onOpen={onOpen} active={active} handleProps={handleProps} />
     </div>
   );
 }

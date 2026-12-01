@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { nextDate, searchRaces } from '../data/races.js';
 import { Field, Icon, Seg } from './ui.jsx';
 import { FORMATS, INJURY_ZONES, LEVELS, formatFor, suggestLevel } from '../data/knowledge.js';
 import { DAY_NAMES, addDays, today } from '../lib/plan.js';
@@ -7,26 +8,51 @@ const STEPS = ['profil', 'experience', 'blessures', 'semaine', 'objectif', 'nive
 
 export const emptyProfile = {
   name: '', age: '', sex: 'h', weight: '', height: '',
-  years: '', sessionsPerWeek: '3', weeklyKm: '', longestKm: '', longestHours: '', wantsPerf: false,
+  years: '', longestKm: '', longestHours: '', wantsPerf: false,
   pastInjuries: [], kb: '12', days: [1, 3, 5, 6], longDay: 5, level: null,
 };
+
+export function RaceSearch({ onPick }) {
+  const [q, setQ] = useState('');
+  const [fmt, setFmt] = useState('');
+  const list = searchRaces(q, fmt).slice(0, 12);
+  return (
+    <div className="card glass">
+      <div className="search"><Icon name="search" size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher une course (6000D, UTMB…)" /></div>
+      <div className="chips">
+        {[['', 'Toutes'], ['court', '< 42 km'], ['long', '42-80 km'], ['ultra', '> 80 km']].map(([v, l]) => <button key={v} type="button" className={`chip ${fmt === v ? 'on' : ''}`} onClick={() => setFmt(v)}>{l}</button>)}
+      </div>
+      <div className="race-list">
+        {list.map((r) => (
+          <button key={r.name} type="button" className="race" onClick={() => onPick({ name: r.name, distance: String(r.km), dplus: String(r.dplus), date: nextDate(r.month) })}>
+            <b>{r.name}</b>
+            <span className="muted small">{r.place} · {r.km} km · {r.dplus} m D+ · {new Date(2026, r.month - 1, 1).toLocaleDateString('fr-FR', { month: 'long' })}</span>
+          </button>
+        ))}
+        {!list.length && <p className="muted small">Pas trouvée : remplis les infos à la main ci-dessous.</p>}
+      </div>
+      <p className="muted small">Distance, D+ et date sont indicatifs : vérifie-les sur le site de la course.</p>
+    </div>
+  );
+}
 
 export function GoalForm({ goal, setGoal }) {
   const fmt = formatFor(goal.distance);
   return (
     <>
-      <div className="card">
+      <RaceSearch onPick={(r) => setGoal({ ...goal, ...r })} />
+      <div className="card glass">
         <Field label="Nom de la course"><input value={goal.name} placeholder="Maxi Race" onChange={(e) => setGoal({ ...goal, name: e.target.value })} /></Field>
         <Field label="Date"><input type="date" value={goal.date} min={addDays(today(), 7)} onChange={(e) => setGoal({ ...goal, date: e.target.value })} /></Field>
       </div>
-      <div className="card">
+      <div className="card glass">
         <div className="row2">
           <Field label="Distance (km)"><input inputMode="decimal" value={goal.distance} onChange={(e) => setGoal({ ...goal, distance: e.target.value })} /></Field>
           <Field label="Dénivelé + (m)"><input inputMode="numeric" value={goal.dplus} onChange={(e) => setGoal({ ...goal, dplus: e.target.value })} /></Field>
         </div>
         {goal.distance ? <p className="muted small">Format du livre : <b>{FORMATS[fmt].label}</b> ({FORMATS[fmt].range}, plan de {FORMATS[fmt].weeks} semaines)</p> : null}
       </div>
-      <div className="card">
+      <div className="card glass">
         <Field label="Objectif">
           <Seg value={goal.objective} onChange={(v) => setGoal({ ...goal, objective: v })} options={[{ value: 'finisher', label: 'Finisher' }, { value: 'chrono', label: 'Chrono' }]} />
         </Field>
@@ -39,7 +65,7 @@ export function DaysForm({ p, set }) {
   const toggle = (d) => set({ ...p, days: p.days.includes(d) ? p.days.filter((x) => x !== d) : [...p.days, d].sort() });
   return (
     <>
-      <div className="card list">
+      <div className="card glass list">
         {DAY_NAMES.map((n, d) => (
           <button key={n} type="button" className={`list-row ${p.days.includes(d) ? 'on' : ''}`} onClick={() => toggle(d)}>
             <span>{n}</span>{p.days.includes(d) && <Icon name="check" />}
@@ -47,7 +73,7 @@ export function DaysForm({ p, set }) {
         ))}
       </div>
       <p className="muted small">Le livre : 3 séances minimum, 3 à 4 idéal. Les séances dures en semaine, la sortie longue le week-end.</p>
-      <div className="card">
+      <div className="card glass">
         <Field label="Jour de ta sortie longue">
           <select value={p.longDay} onChange={(e) => set({ ...p, longDay: Number(e.target.value) })}>
             {DAY_NAMES.map((n, d) => <option key={n} value={d}>{n}</option>)}
@@ -93,7 +119,7 @@ export default function Onboarding({ initial, onDone, onCancel }) {
         <>
           <h1>Faisons connaissance</h1>
           <p className="muted">Ces infos servent à personnaliser ton plan et ta nutrition.</p>
-          <div className="card">
+          <div className="card glass">
             <Field label="Prénom"><input value={p.name} onChange={set('name')} /></Field>
             <div className="row2">
               <Field label="Âge"><input inputMode="numeric" value={p.age} onChange={set('age')} /></Field>
@@ -103,6 +129,7 @@ export default function Onboarding({ initial, onDone, onCancel }) {
               <Field label="Poids (kg)"><input inputMode="decimal" value={p.weight} onChange={set('weight')} /></Field>
               <Field label="Taille (cm)"><input inputMode="numeric" value={p.height} onChange={set('height')} /></Field>
             </div>
+            <Field label="FC max (facultatif)" hint="Sinon estimée avec ton âge, pour tes zones cardio"><input inputMode="numeric" value={p.hrMax || ''} onChange={set('hrMax')} /></Field>
           </div>
         </>
       )}
@@ -110,12 +137,8 @@ export default function Onboarding({ initial, onDone, onCancel }) {
       {id === 'experience' && (
         <>
           <h1>Ton expérience</h1>
-          <div className="card">
+          <div className="card glass">
             <Field label="Années de trail"><input inputMode="decimal" value={p.years} onChange={set('years')} /></Field>
-            <div className="row2">
-              <Field label="Séances / semaine"><input inputMode="numeric" value={p.sessionsPerWeek} onChange={set('sessionsPerWeek')} /></Field>
-              <Field label="Km / semaine"><input inputMode="numeric" value={p.weeklyKm} onChange={set('weeklyKm')} /></Field>
-            </div>
             <div className="row2">
               <Field label="Plus longue course (km)"><input inputMode="numeric" value={p.longestKm} onChange={set('longestKm')} /></Field>
               <Field label="Plus long effort (h)"><input inputMode="decimal" value={p.longestHours} onChange={set('longestHours')} /></Field>
@@ -137,7 +160,7 @@ export default function Onboarding({ initial, onDone, onCancel }) {
               return <button key={z.id} type="button" className={`chip ${on ? 'on' : ''}`} onClick={() => setP({ ...p, pastInjuries: on ? p.pastInjuries.filter((x) => x !== z.id) : [...p.pastInjuries, z.id] })}>{z.label}</button>;
             })}
           </div>
-          <div className="card">
+          <div className="card glass">
             <Field label="Kettlebell disponible (kg)" hint="0 si tu n'en as pas"><input inputMode="numeric" value={p.kb} onChange={set('kb')} /></Field>
           </div>
         </>

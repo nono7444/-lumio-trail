@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { DaysForm, GoalForm } from './Onboarding.jsx';
 import { Field, Icon, Seg, Sheet } from './ui.jsx';
+import Avatar, { pickPhoto } from './Avatar.jsx';
+import { STRENGTH_LEVELS } from '../data/exercises.js';
+import { strengthOf } from '../lib/strength.js';
 import { LEVELS, paceZones } from '../data/knowledge.js';
 import { today } from '../lib/plan.js';
 
@@ -26,7 +29,12 @@ export default function Profile({ state, update, onReplan, onLogout, onDeletePla
 
   return (
     <div className="page">
-      <h1 className="page-title">{profile.name}</h1>
+      <div className="profile-head">
+        <Avatar src={profile.avatar} name={profile.name} size={96} onClick={async () => { const img = await pickPhoto(); if (img) update({ profile: { ...profile, avatar: img } }); }} />
+        <button className="cam" onClick={async () => { const img = await pickPhoto(); if (img) update({ profile: { ...profile, avatar: img } }); }}><Icon name="camera" size={16} /></button>
+        <h1>{profile.name}</h1>
+        <span className="muted small">{LEVELS.find((l) => l.id === profile.level)?.label} · muscu {STRENGTH_LEVELS[strengthOf(state).level]}</span>
+      </div>
 
       <div className="card glass list">
         <button className="list-row" onClick={() => open('profil')}><span>Profil</span><span className="muted">{profile.weight} kg · {profile.height} cm · {LEVELS.find((l) => l.id === profile.level)?.label}</span></button>
@@ -80,7 +88,10 @@ export default function Profile({ state, update, onReplan, onLogout, onDeletePla
             <Field label="Poids (kg)"><input inputMode="decimal" value={p.weight} onChange={(e) => setP({ ...p, weight: e.target.value })} /></Field>
             <Field label="Taille (cm)"><input inputMode="numeric" value={p.height} onChange={(e) => setP({ ...p, height: e.target.value })} /></Field>
           </div>
-          <Field label="Kettlebell (kg)"><input inputMode="numeric" value={p.kb} onChange={(e) => setP({ ...p, kb: e.target.value })} /></Field>
+          <div className="row2">
+            <Field label="Kettlebell (kg)"><input inputMode="numeric" value={p.kb} onChange={(e) => setP({ ...p, kb: e.target.value })} /></Field>
+            <Field label="FC max"><input inputMode="numeric" value={p.hrMax || ''} placeholder="auto" onChange={(e) => setP({ ...p, hrMax: e.target.value })} /></Field>
+          </div>
           <Field label="Niveau"><Seg value={p.level} onChange={(v) => setP({ ...p, level: v })} options={LEVELS.map((l) => ({ value: l.id, label: l.label }))} /></Field>
         </div>
         <button className="btn primary big" onClick={() => { setEdit(null); onReplan(p, goal); }}>Enregistrer et recalculer le plan</button>

@@ -5,11 +5,14 @@ import Login from './components/Login.jsx';
 import Onboarding from './components/Onboarding.jsx';
 import Home from './components/Home.jsx';
 import Planning from './components/Planning.jsx';
-import Team from './components/Team.jsx';
 import Profile from './components/Profile.jsx';
 import Library, { ExerciseDetail } from './components/Library.jsx';
 import Nutrition from './components/Nutrition.jsx';
-import Activities from './components/Activities.jsx';
+import Feed from './components/Feed.jsx';
+import Analytics from './components/Analytics.jsx';
+import Program from './components/Program.jsx';
+import Avatar from './components/Avatar.jsx';
+import { strengthOf, updateStrength } from './lib/strength.js';
 import SessionSheet from './components/SessionSheet.jsx';
 import InjurySheet from './components/InjurySheet.jsx';
 import { Icon, Toast } from './components/ui.jsx';
@@ -21,8 +24,8 @@ import { applyInjury, buildFree, buildPlan, clearInjury, extendFree, mergeHistor
 const TABS = [
   { id: 'home', icon: 'home', label: 'Accueil' },
   { id: 'planning', icon: 'cal', label: 'Planning' },
-  { id: 'library', icon: 'dumbbell', label: 'Exercices' },
-  { id: 'team', icon: 'team', label: 'Équipe' },
+  { id: 'feed', icon: 'team', label: 'Activités' },
+  { id: 'analytics', icon: 'chart', label: 'Analyse' },
   { id: 'profile', icon: 'user', label: 'Profil' },
 ];
 
@@ -40,6 +43,7 @@ export default function App() {
   const [syncInfo, setSyncInfo] = useState('');
   const [links, setLinks] = useState({});
   const [newGoal, setNewGoal] = useState(false);
+  const [program, setProgram] = useState(false);
   const timer = useRef(null);
   const skipPush = useRef(false);
 
@@ -143,7 +147,20 @@ export default function App() {
     );
   }
 
-  const saveSession = (s, msg) => { update((st) => ({ sessions: st.sessions.map((x) => (x.id === s.id ? s : x)) })); setOpen(s); say(msg || (s.done ? 'Séance enregistrée 💪' : 'Séance mise à jour')); };
+  const saveSession = (s, msg) => {
+    const prev = state.sessions.find((x) => x.id === s.id);
+    let extra = {};
+    let note = null;
+    // Renfo validé : le niveau de muscu évolue selon le ressenti
+    if (s.code === 'M' && s.done && s.feedback?.re && !prev?.feedback) {
+      const r = updateStrength(strengthOf(state), s.feedback.re, s.date);
+      extra = { strength: r.strength };
+      note = r.msg;
+    }
+    update((st) => ({ ...extra, sessions: st.sessions.map((x) => (x.id === s.id ? s : x)) }));
+    setOpen(s);
+    say(note || msg || (s.done ? 'Séance enregistrée 💪' : 'Séance mise à jour'));
+  };
   const moveSession = (id, date) => { update((st) => ({ sessions: st.sessions.map((x) => (x.id === id ? { ...x, date, moved: true } : x)).sort((a, b) => a.date.localeCompare(b.date)) })); setOpen(null); say('Séance déplacée'); };
 
   const replan = (profile, goal) => {
@@ -161,14 +178,16 @@ export default function App() {
     } catch (e) { say(e.message); }
   };
 
-  const go = (t) => setTab(t);
+  const go = (t) => (t === 'program' ? setProgram(true) : setTab(t));
+  const level = strengthOf(state).level;
+  const corosOn = Boolean(links.intervals);
   const page = {
     home: <Home state={state} onOpen={setOpen} go={go} onInjury={() => setInjuryOpen(true)} onAddGoal={() => setNewGoal(true)} />,
-    planning: <Planning state={state} onOpen={setOpen} onMove={moveSession} onExportWeek={exportSessions} />,
-    library: <Library onExercise={setExercise} />,
+    planning: <Planning state={state} onOpen={setOpen} onMove={moveSession} onExportWeek={exportSessions} onProgram={() => setProgram(true)} corosOn={corosOn} />,
+    library: <Library onExercise={setExercise} level={level} />,
     nutrition: <Nutrition state={state} />,
-    activities: <Activities client={client} sessions={state.sessions} onOpen={setOpen} go={go} />,
-    team: <Team client={client} connected={!!client} go={go} pending={pending} clearPending={() => setPending(null)} />,
+    feed: <Feed client={client} go={go} pending={pending} clearPending={() => setPending(null)} />,
+    analytics: <Analytics client={client} state={state} go={go} />,
     profile: (
       <Profile
         state={state}
@@ -198,12 +217,12 @@ export default function App() {
   return (
     <div className="app">
       <div className="bg" />
-      {(tab === 'nutrition' || tab === 'activities') && <button className="round glass-btn back-btn" onClick={() => setTab('home')}><Icon name="back" /></button>}
+      {(tab === 'nutrition' || tab === 'library') && <button className="round glass-btn back-btn" onClick={() => setTab('home')}><Icon name="back" /></button>}
       {page}
       <nav className="tabbar">
         {TABS.map((t) => (
           <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)} aria-label={t.label}>
-            <Icon name={t.icon} size={24} />
+            {t.id === 'profile' && state.profile.avatar ? <Avatar src={state.profile.avatar} name={state.profile.name} size={34} /> : <Icon name={t.icon} size={24} />}
           </button>
         ))}
       </nav>
@@ -213,11 +232,10 @@ export default function App() {
           s={state.sessions.find((x) => x.id === open.id) || open}
           state={state}
           client={links.intervals || links.strava ? client : null}
+          corosOn={corosOn}
           onClose={() => setOpen(null)}
           onSave={saveSession}
-          onMove={moveSession}
           onExport={(s) => exportSessions([s])}
-          onShare={(s) => { setPending({ text: s.done ? `J'ai fait « ${s.title} »${s.feedback ? ` (RE ${s.feedback.re})` : ''} 💪` : `Prochaine séance : « ${s.title} »`, ref: { type: 'session', id: s.id, label: s.title } }); setOpen(null); setTab('team'); }}
           onExercise={setExercise}
         />
       )}
@@ -238,7 +256,8 @@ export default function App() {
           }}
         />
       )}
-      {exercise && <ExerciseDetail id={exercise} onClose={() => setExercise(null)} />}
+      {program && <Program state={state} onClose={() => setProgram(false)} onOpen={(s) => { setProgram(false); setOpen(s); }} />}
+      {exercise && <ExerciseDetail id={exercise} level={level} onClose={() => setExercise(null)} />}
       <Toast text={toast} />
     </div>
   );

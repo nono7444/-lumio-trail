@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from './ui.jsx';
 import { fmtMin } from './SessionCard.jsx';
 import { parse } from '../lib/plan.js';
-import { ActivityLine } from './Analysis.jsx';
+import Avatar from './Avatar.jsx';
 
 const dayTxt = (d) => parse(d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 
-export default function Team({ client, connected, go, pending, clearPending }) {
+export default function Team({ client, connected, go, pending, clearPending, embedded }) {
   const [friends, setFriends] = useState([]);
   const [msgs, setMsgs] = useState([]);
   const [me, setMe] = useState(null);
@@ -52,20 +52,16 @@ export default function Team({ client, connected, go, pending, clearPending }) {
   }
 
   return (
-    <div className="page chat-page">
-      <h1 className="page-title">Équipe</h1>
+    <div className={embedded ? 'chat-page' : 'page chat-page'}>
+      {!embedded && <h1 className="page-title">Équipe</h1>}
       {err && <div className="warn">{err}</div>}
       {friends.length === 0 && <div className="card glass muted">Personne d'autre n'utilise encore Lumio Trail. Dès que ton frère aura créé son plan, il apparaîtra ici.</div>}
       {friends.map((f) => (
         <div key={f.id} className="card glass friend">
-          <div className="row-between"><b>{f.name}</b>{f.goal && <span className="tag">{f.goal.name} · {f.goal.distance} km</span>}</div>
+          <div className="row-between"><span className="row-gap"><Avatar src={f.avatar} name={f.name} size={36} /><b>{f.name}</b></span>{f.goal && <span className="tag">{f.goal.name} · {f.goal.distance} km</span>}</div>
           <p className="muted small">{f.doneWeek} séance{f.doneWeek > 1 ? 's' : ''} sur les 7 derniers jours{f.injury ? ` · douleur ${f.injury.zone} ${f.injury.pain}/10` : ''}</p>
           {f.lastDone && <p className="small">✅ {dayTxt(f.lastDone.date)} : <b>{f.lastDone.title}</b>{f.lastDone.feedback ? ` (RE ${f.lastDone.feedback.re})` : ''}</p>}
           {f.next && <p className="small">⏭️ {dayTxt(f.next.date)} : {f.next.title} {fmtMin(f.next.minutes)}</p>}
-          {f.activities?.length > 0 && (
-            <details className="acts"><summary className="small">Ses activités Strava ({f.activities.length})</summary>{f.activities.map((a) => <div key={a.id} className="act-item"><ActivityLine a={a} /></div>)}</details>
-          )}
-          {!f.strava && <p className="muted small">Strava pas encore connecté.</p>}
           {f.lastDone && <button className="chip" onClick={() => send(`💪 Bravo ${f.name} pour ta séance « ${f.lastDone.title} » !`, { type: 'session', id: f.lastDone.id, label: f.lastDone.title })}>👏 Bravo</button>}
         </div>
       ))}

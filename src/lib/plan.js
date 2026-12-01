@@ -49,6 +49,7 @@ function titleOf(j) {
   if (j.c === 'R') return 'Footing + renfo';
   if (j.c === 'E') {
     if (t.includes('vélo')) return 'Vélo ou footing souple';
+    if (!j.niv && t.startsWith('footing')) return 'Footing facile';
     if (t.includes('montagne') || t.includes('sentiers')) return 'Sortie longue trail';
     return 'Sortie longue';
   }

@@ -17,10 +17,17 @@ function zoneOf(re) {
 function lowNum(s) { return Number(String(s).split('-')[0]); }
 
 // Essaie de lire le corps de séance du livre (« 8-12×30"/30" », « 5×2', r 2' », « 9 côtes de 40" »)
-function parseMain(detail, re) {
+export function parseMain(detail) {
   if (!detail) return null;
   const t = detail.replace(/\(option\)\s*/g, '');
-  let m = t.match(/(\d+(?:-\d+)?)\s*[×x]\s*(\d+)(['"])(\d+)?\s*\/\s*(\d+)(['"])/);
+  // « 2×10' de 30"/30" » : séries de X minutes en 30/30
+  let m = t.match(/(\d+(?:-\d+)?)\s*[×x]\s*(\d+)(?:-\d+)?'\s*de\s*(\d+)"\s*\/\s*(\d+)"/);
+  if (m) {
+    const on = Number(m[3]);
+    const off = Number(m[4]);
+    return { reps: lowNum(m[1]) * Math.max(1, Math.floor((Number(m[2]) * 60) / (on + off))), on, off };
+  }
+  m = t.match(/(\d+(?:-\d+)?)\s*[×x]\s*(\d+)(['"])(\d+)?\s*\/\s*(\d+)(['"])/);
   if (m) {
     const on = toSec(m[2], m[3]) + (m[4] ? Number(m[4]) : 0);
     return { reps: lowNum(m[1]), on, off: toSec(m[5], m[6]) };

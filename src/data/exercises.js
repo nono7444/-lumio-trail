@@ -1,6 +1,8 @@
 // Exercices de Lumio Trail : fiches du livre (reformulées), force kettlebell (études) et mobilité.
 // anim = id d'animation (public/anims/<id>.mp4, sinon dessin en direct depuis src/anim/library.js).
 
+export const STRENGTH_LEVELS = ['Débutant', 'Avancé', 'Expert'];
+
 export const CATEGORIES = [
   { id: 'livre', label: 'Renfo du livre' },
   { id: 'force', label: 'Force kettlebell' },
@@ -10,7 +12,7 @@ export const CATEGORIES = [
 
 export const EXERCISES = {
   // ——— Fiches renfo du livre ———
-  R1: {
+  R1: { levels: ['3 × 40 s par jambe', '3 × 1 min 20 (enchaînement complet)', '3 × 1 min 20 sur coussin instable + yeux fermés à la fin'],
     cat: 'livre', nom: 'Équilibre sur un pied', anim: 'unipodal', zone: 1, niveaux: 'Initié, Expert',
     but: 'Proprioception des chevilles et des hanches, prévention des entorses.',
     dose: '3 fois par jambe, ~1 min 20 par passage',
@@ -24,7 +26,7 @@ export const EXERCISES = {
     plusDur: ['Tenir un ballon lesté (< 3 kg)', 'Sur une surface instable', 'Fermer les yeux 3-5 s à la fin'],
     kettlebell: { nom: 'Soulevé de terre sur une jambe', anim: 'rdl1', dose: '3 × 8 par jambe, KB légère' },
   },
-  R2: {
+  R2: { levels: ['3 × 30 s', '4 × 45 s, un bras levé 15 s en alternant', '5 × 1 min, bras et jambe opposés levés'],
     cat: 'livre', nom: 'Planche ventrale', anim: 'planche', zone: 2, niveaux: 'Initié, Expert',
     but: 'Gainage du tronc pour transmettre la force et protéger le dos.',
     dose: '3-5 × 30 s à 1 min, récup = temps d’effort',
@@ -32,7 +34,7 @@ export const EXERCISES = {
     plusDur: ['Lever un bras 15 s en alternant', 'Lever un bras et la jambe opposée', 'Alterner bras tendus / coudes toutes les 2 s'],
     kettlebell: { nom: 'Planche avec passage de la KB', anim: 'pullthrough', dose: '3 × 10' },
   },
-  R3: {
+  R3: { levels: ['Latérale 3 × 20 s par côté, pont 3 × 20 s', 'Latérale 4 × 35 s, pont une jambe 4 × 20 s', 'Latérale 5 × 45 s avec jambe levée, pont pieds sur banc 5 × 45 s'],
     cat: 'livre', nom: 'Planches latérale et dorsale', anim: 'pont', zone: 2, niveaux: 'Initié, Expert',
     but: 'Gainage latéral (moyen fessier) et chaîne arrière.',
     dose: 'Latérale 15-45 s par côté × 3-5 ; pont 15 s-1 min × 3-5',
@@ -40,7 +42,7 @@ export const EXERCISES = {
     plusDur: ['10 descentes du bassin puis tenir', 'Lever la jambe libre', 'Pont pieds sur un tabouret, ou sur une jambe'],
     kettlebell: { nom: 'Marche valise (suitcase carry)', anim: 'suitcase', dose: '4 × 30 m par côté' },
   },
-  R4: {
+  R4: { levels: ['3 × 6 squat jumps, réception douce', '3 × 8 CMJ + 3 × 6 squat jumps', '4 × 10 sauts sur marche + squat jumps lestés'],
     cat: 'livre', nom: 'Squat jump et CMJ', anim: 'squatJump', zone: 3, niveaux: 'Expert, Performer',
     but: 'Explosivité et gainage en mouvement.',
     dose: '3 × 6-10 sauts, 2-4 s entre les sauts',
@@ -48,14 +50,14 @@ export const EXERCISES = {
     plusDur: ['Sauter sur des marches de hauteurs variées', 'Tenir une charge ou un sac lesté'],
     kettlebell: { nom: 'Swing kettlebell', anim: 'swing', dose: '3 × 15' },
   },
-  R5: {
+  R5: { levels: ['3 × 20 m de foulées bondissantes', '6 × 25 m + 2 × 5 sauts entre bancs', '8 × 30 m + 4 × 8 sauts entre bancs écartés'],
     cat: 'livre', nom: 'Foulées bondissantes et sauts en contrebas', anim: 'squatJump', zone: 3, niveaux: 'Performer',
     but: 'Pliométrie : améliore l’économie de course (surtout aux allures trail).',
     dose: '4-8 passages de 20-30 m ; 2-4 séries de 4-8 allers-retours entre 2 bancs',
     consignes: ['Grandes foulées, genou haut vers l’avant, rasant le sol.', 'Entre 2 bancs à ~1 m : sauts pieds joints, appuis rapides et silencieux.', '3-5 min de footing entre les séries.'],
     plusDur: ['Avec corde à sauter', 'Écarter les bancs', 'Petit lest'],
   },
-  R6: {
+  R6: { levels: ['2 min (1 atelier)', '2 × 4 min (2 ateliers)', '3 × 4 min (3 ateliers), sac lesté 3-5 kg'],
     cat: 'livre', nom: 'Tabata Trail (20 s / 10 s)', anim: 'stepUp', zone: 4, niveaux: 'Expert, Performer',
     but: 'Résistance musculaire spécifique des montées.',
     dose: 'Séquences de 2 ou 4 min (20 s effort / 10 s récup)',
@@ -69,22 +71,22 @@ export const EXERCISES = {
   },
 
   // ——— Force kettlebell (ajout basé sur les études) ———
-  goblet: { cat: 'force', nom: 'Goblet squat', anim: 'goblet', dose: '4 × 6-8 lourd', consignes: ['KB contre la poitrine, pieds largeur d’épaules.', 'Descendre hanches sous les genoux, dos droit.', 'Remonter fort en poussant le sol.'] },
-  deadlift: { cat: 'force', nom: 'Soulevé de terre KB', anim: 'deadlift', dose: '4 × 6-8 lourd', consignes: ['KB entre les pieds, charnière de hanche.', 'Dos plat, pousser le sol, serrer les fessiers en haut.'] },
-  rdl1: { cat: 'force', nom: 'Soulevé de terre une jambe', anim: 'rdl1', dose: '3 × 6-8 par jambe', consignes: ['KB dans la main opposée à la jambe d’appui.', 'Bascule du buste, jambe arrière tendue, bassin de face.'] },
-  fente: { cat: 'force', nom: 'Fente arrière KB', anim: 'fente', dose: '3 × 8 par jambe', consignes: ['Grand pas en arrière, genou arrière proche du sol.', 'Genou avant au-dessus du pied, remonter en poussant le talon.'] },
-  stepUpKB: { cat: 'force', nom: 'Step-up chargé', anim: 'stepUp', dose: '3 × 8 par jambe', consignes: ['Marche ou banc à hauteur de genou.', 'Monter sans pousser avec la jambe du bas, redescendre lentement.'] },
-  swing: { cat: 'force', nom: 'Swing', anim: 'swing', dose: '4 × 15', consignes: ['Mouvement de hanche, pas de squat.', 'Bras relâchés, la KB monte à hauteur de poitrine grâce aux fessiers.'] },
-  suitcase: { cat: 'force', nom: 'Marche valise', anim: 'suitcase', dose: '4 × 30 m par côté', consignes: ['KB d’un seul côté, rester droit sans pencher.'] },
-  mollets: { cat: 'force', nom: 'Montées sur pointes', anim: 'mollets', dose: '3 × 15 (une jambe si facile)', consignes: ['Monter haut, descendre lentement (3 s).', 'Tenir une KB pour charger.'] },
+  goblet: { levels: ['3 × 10 KB légère', '4 × 8 KB moyenne', '5 × 5 KB lourde, descente lente 3 s'], cat: 'force', nom: 'Goblet squat', anim: 'goblet', dose: '4 × 6-8 lourd', consignes: ['KB contre la poitrine, pieds largeur d’épaules.', 'Descendre hanches sous les genoux, dos droit.', 'Remonter fort en poussant le sol.'] },
+  deadlift: { levels: ['3 × 10', '4 × 8', '5 × 5 lourd'], cat: 'force', nom: 'Soulevé de terre KB', anim: 'deadlift', dose: '4 × 6-8 lourd', consignes: ['KB entre les pieds, charnière de hanche.', 'Dos plat, pousser le sol, serrer les fessiers en haut.'] },
+  rdl1: { levels: ['3 × 6 par jambe, KB légère', '3 × 8 par jambe', '4 × 8 par jambe, KB lourde'], cat: 'force', nom: 'Soulevé de terre une jambe', anim: 'rdl1', dose: '3 × 6-8 par jambe', consignes: ['KB dans la main opposée à la jambe d’appui.', 'Bascule du buste, jambe arrière tendue, bassin de face.'] },
+  fente: { levels: ['3 × 8 par jambe sans charge', '3 × 8 par jambe avec KB', '4 × 10 par jambe, KB lourde'], cat: 'force', nom: 'Fente arrière KB', anim: 'fente', dose: '3 × 8 par jambe', consignes: ['Grand pas en arrière, genou arrière proche du sol.', 'Genou avant au-dessus du pied, remonter en poussant le talon.'] },
+  stepUpKB: { levels: ['3 × 8 par jambe sans charge', '3 × 8 par jambe avec KB', '4 × 10 par jambe, banc haut'], cat: 'force', nom: 'Step-up chargé', anim: 'stepUp', dose: '3 × 8 par jambe', consignes: ['Marche ou banc à hauteur de genou.', 'Monter sans pousser avec la jambe du bas, redescendre lentement.'] },
+  swing: { levels: ['3 × 12', '4 × 15', '5 × 20'], cat: 'force', nom: 'Swing', anim: 'swing', dose: '4 × 15', consignes: ['Mouvement de hanche, pas de squat.', 'Bras relâchés, la KB monte à hauteur de poitrine grâce aux fessiers.'] },
+  suitcase: { levels: ['3 × 20 m par côté', '4 × 30 m par côté', '5 × 40 m par côté, KB lourde'], cat: 'force', nom: 'Marche valise', anim: 'suitcase', dose: '4 × 30 m par côté', consignes: ['KB d’un seul côté, rester droit sans pencher.'] },
+  mollets: { levels: ['3 × 15 deux jambes', '3 × 12 une jambe', '4 × 15 une jambe avec KB, descente 3 s'], cat: 'force', nom: 'Montées sur pointes', anim: 'mollets', dose: '3 × 15 (une jambe si facile)', consignes: ['Monter haut, descendre lentement (3 s).', 'Tenir une KB pour charger.'] },
 
   // ——— Mobilité ———
-  chevilles: { cat: 'mobilite', nom: 'Mobilité de cheville', anim: 'chevilles', dose: '2 × 10 par côté', consignes: ['Face au mur, genou vers le mur sans décoller le talon.', 'Reculer le pied quand c’est facile.'] },
-  tibias: { cat: 'mobilite', nom: 'Relevés de pointes', anim: 'tibias', dose: '2 × 20', consignes: ['Dos au mur, relever les pointes de pied, redescendre lentement.', 'Protège les tibias (périostite).'] },
-  etMollets: { cat: 'mobilite', nom: 'Étirement mollets', anim: 'etMollets', dose: '2 × 30 s par jambe', consignes: ['Mains au mur, jambe arrière tendue, talon au sol.', 'Puis genou fléchi pour le soléaire.'] },
-  etHanches: { cat: 'mobilite', nom: 'Fléchisseurs de hanche', anim: 'etHanches', dose: '2 × 30 s par côté', consignes: ['Fente basse, genou arrière au sol.', 'Avancer le bassin, serrer le fessier arrière.'] },
-  etDos: { cat: 'mobilite', nom: 'Dos et épaules', anim: 'etDos', dose: '2 × 30 s', consignes: ['À genoux, fesses vers les talons, bras loin devant.', 'Respirer dans le dos.'] },
-  deadbug: { cat: 'mobilite', nom: 'Dead bug', anim: 'deadbug', dose: '2 × 8 par côté', consignes: ['Dos plaqué au sol, tendre bras et jambe opposés lentement.'] },
+  chevilles: { levels: ['2 × 10 par côté', '2 × 12 par côté', '3 × 15 par côté'], cat: 'mobilite', nom: 'Mobilité de cheville', anim: 'chevilles', dose: '2 × 10 par côté', consignes: ['Face au mur, genou vers le mur sans décoller le talon.', 'Reculer le pied quand c’est facile.'] },
+  tibias: { levels: ['2 × 15', '2 × 20', '3 × 25'], cat: 'mobilite', nom: 'Relevés de pointes', anim: 'tibias', dose: '2 × 20', consignes: ['Dos au mur, relever les pointes de pied, redescendre lentement.', 'Protège les tibias (périostite).'] },
+  etMollets: { levels: ['2 × 30 s', '2 × 30 s', '3 × 40 s'], cat: 'mobilite', nom: 'Étirement mollets', anim: 'etMollets', dose: '2 × 30 s par jambe', consignes: ['Mains au mur, jambe arrière tendue, talon au sol.', 'Puis genou fléchi pour le soléaire.'] },
+  etHanches: { levels: ['2 × 30 s', '2 × 40 s', '3 × 45 s'], cat: 'mobilite', nom: 'Fléchisseurs de hanche', anim: 'etHanches', dose: '2 × 30 s par côté', consignes: ['Fente basse, genou arrière au sol.', 'Avancer le bassin, serrer le fessier arrière.'] },
+  etDos: { levels: ['2 × 30 s', '2 × 40 s', '3 × 45 s'], cat: 'mobilite', nom: 'Dos et épaules', anim: 'etDos', dose: '2 × 30 s', consignes: ['À genoux, fesses vers les talons, bras loin devant.', 'Respirer dans le dos.'] },
+  deadbug: { levels: ['2 × 6 par côté', '3 × 8 par côté', '3 × 10 par côté, élastique ou KB légère'], cat: 'mobilite', nom: 'Dead bug', anim: 'deadbug', dose: '2 × 8 par côté', consignes: ['Dos plaqué au sol, tendre bras et jambe opposés lentement.'] },
 
   // ——— Séances spéciales du livre ———
   I2: { cat: 'seances', nom: 'Myo Cross Max', anim: 'chaise', dose: '2 séries de 4-10 côtes', consignes: ['Côte ou escaliers de 15-30 %, un mur ou un arbre en bas.', 'Monter très vite 30 s à 1 min, redescendre en trottinant.', 'En bas : chaise contre le mur aussi longtemps que la montée.', '3 min entre les séries.'] },

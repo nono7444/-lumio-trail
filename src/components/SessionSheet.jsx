@@ -1,22 +1,38 @@
 import { useState } from 'react';
 import ExerciseAnim from './ExerciseAnim.jsx';
 import Analysis, { AnalysisCard } from './Analysis.jsx';
+import WorkoutChart from './WorkoutChart.jsx';
 import { Field, Icon, Scale, Sheet } from './ui.jsx';
 import { fmtMin } from './SessionCard.jsx';
 import { BLOCS, CODES } from '../data/knowledge.js';
-import { EXERCISES, MOBILITE_SESSION } from '../data/exercises.js';
-import { DAY_NAMES, addDays, checkMove, monday, parse } from '../lib/plan.js';
+import { EXERCISES, MOBILITE_SESSION, STRENGTH_LEVELS } from '../data/exercises.js';
+import { explain } from '../lib/explain.js';
+import { strengthOf } from '../lib/strength.js';
+import { parse, today } from '../lib/plan.js';
 
-export function ExerciseRow({ id, onOpen, kbMode }) {
+export function ExerciseRow({ id, onOpen, kbMode, level }) {
   const ex = EXERCISES[id];
   if (!ex) return null;
   const v = kbMode && ex.kettlebell ? { ...ex.kettlebell, cat: ex.cat } : ex;
+  const dose = !kbMode && level !== undefined && ex.levels ? ex.levels[level] : v.dose || ex.dose;
   return (
     <button className="ex-row" onClick={() => onOpen(id)}>
       <ExerciseAnim id={v.anim} still className="ex-thumb" />
-      <span className="ex-txt"><b>{v.nom}</b><span className="muted small">{v.dose || ex.dose}</span></span>
+      <span className="ex-txt"><b>{v.nom}</b><span className="muted small">{dose}</span></span>
       <Icon name="next" size={18} />
     </button>
+  );
+}
+
+function Target({ label, t }) {
+  if (!t) return null;
+  return (
+    <div className="target">
+      <span className="t-label">{label}</span>
+      <span className="t-main">RE {t.re} · {t.vma}</span>
+      <span className="muted small">{[t.pace, t.hr].filter(Boolean).join(' · ')}</span>
+      <span className="muted small">{t.feel}</span>
+    </div>
   );
 }
 
@@ -26,26 +42,31 @@ function splitContenu(contenu) {
   return { warm: parts[0], main: parts.slice(1, -1).join(' + ') || parts[1], cool: parts.length > 2 ? parts[parts.length - 1] : null };
 }
 
-export default function SessionSheet({ s, state, client, onClose, onSave, onMove, onExport, onShare, onExercise }) {
-  const [mode, setMode] = useState(null); // 'done' | 'move'
+export default function SessionSheet({ s, state, client, corosOn, onClose, onSave, onExport, onExercise }) {
+  const [mode, setMode] = useState(null);
   const [fb, setFb] = useState(s.feedback || { re: 6, sensations: 7, lever: 7, pain: 0, note: '' });
   const [kbMode, setKbMode] = useState(false);
-  const [target, setTarget] = useState(s.date);
   const c = CODES[s.code] || CODES.E;
   const parts = s.code === 'I' || s.code === 'S' ? splitContenu(s.contenu) : null;
-  const warns = target !== s.date ? checkMove(state.sessions, s.id, target) : [];
-  const mon = monday(s.date);
+  const ex = explain(s, state);
+  const st = strengthOf(state);
+  const isRenfo = s.code === 'M' || s.code === 'R';
 
   return (
     <Sheet open onClose={onClose} title={parse(s.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} full>
       <div className="s-head" style={{ '--c': c.color }}>
-        <span className="eyebrow">{c.label} · {BLOCS[s.bloc]?.label || ''}{s.planWeek ? ` · semaine ${s.planWeek} du livre` : ''}</span>
+        <div className="row-between">
+          <span className="eyebrow">{c.label}{BLOCS[s.bloc] ? ` · ${BLOCS[s.bloc].label}` : ''}{s.planWeek ? ` · sem. ${s.planWeek} du livre` : ''}</span>
+          {corosOn && !s.done && !isRenfo && s.code !== 'C' && <button className="pill-btn coros" onClick={() => onExport(s)}><Icon name="watch" size={16} /> COROS</button>}
+        </div>
         <h2>{s.title}</h2>
         <div className="pills">
           {s.minutes ? <span className="pill">{fmtMin(s.minutes)}</span> : null}
           {s.re && <span className="pill">RE {s.re}</span>}
-          {s.recup && <span className="pill">Récup avant intensité : {s.recup}</span>}
+          {s.recup && <span className="pill">Récup : {s.recup}</span>}
+          {isRenfo && <span className="pill">Niveau {STRENGTH_LEVELS[st.level]}</span>}
         </div>
+        {(s.code === 'I' || s.code === 'S') && <WorkoutChart s={s} color={c.color} height={54} className="big" />}
       </div>
 
       {s.adapted && <div className="warn">{s.adapted === 'stop' ? 'Séance remplacée à cause de ta douleur.' : s.adapted === 'reprise' ? 'Étape de reprise après douleur.' : 'Séance allégée à cause de ta douleur.'}</div>}
@@ -57,17 +78,32 @@ export default function SessionSheet({ s, state, client, onClose, onSave, onMove
           {parts.cool && <div className="step"><span className="step-n">3</span><div><b>Retour au calme</b><p>{parts.cool}</p></div></div>}
         </div>
       ) : (
-        <div className="card">
+        <div className="card glass">
           <p>{s.contenu}</p>
           {s.detail && <p className="detail">{s.detail}</p>}
           {s.recupSerie && <p className="muted small">Récup : {s.recupSerie}</p>}
         </div>
       )}
-      {s.option && <p className="muted small">« Option » : le livre laisse ce fractionné facultatif à ce niveau. Si tu es fatigué, fais juste un footing facile.</p>}
-      {s.mountainTip && <p className="muted small">⛰️ {s.mountainTip}</p>}
-      {s.testLie && <p className="muted small">🧪 Séance test : note ton chrono et ton dénivelé dans Profil &gt; Tests pour suivre tes progrès.</p>}
 
-      {s.ficheLiee && (<><div className="section-title">La séance expliquée</div><ExerciseRow id={s.ficheLiee} onOpen={onExercise} /></>)}
+      {ex && (
+        <>
+          <div className="section-title">Comment la faire : {ex.kind}</div>
+          <div className="card glass">
+            <p><b>Terrain :</b> {ex.terrain}</p>
+            <ol>{ex.how.map((h) => <li key={h}>{h}</li>)}</ol>
+          </div>
+          <div className="targets">
+            <Target label="Échauffement" t={ex.warm} />
+            <Target label="Effort" t={ex.effort} />
+            <Target label="Récup" t={ex.recovery} />
+          </div>
+          {ex.missing && <p className="muted small pad">{ex.missing}</p>}
+        </>
+      )}
+      {s.mountainTip && <p className="muted small pad">⛰️ {s.mountainTip}</p>}
+      {s.testLie && <p className="muted small pad">🧪 Séance test : note ton chrono et ton D+ dans Profil &gt; Tests.</p>}
+
+      {s.ficheLiee && (<><div className="section-title">Fiche du livre</div><ExerciseRow id={s.ficheLiee} onOpen={onExercise} /></>)}
 
       {s.fiches?.length > 0 && (
         <>
@@ -75,34 +111,36 @@ export default function SessionSheet({ s, state, client, onClose, onSave, onMove
             <span>{s.adapted ? 'Renfo adapté à ta douleur' : 'Renfo du livre'}</span>
             {!s.adapted && <button className={`chip ${kbMode ? 'on' : ''}`} onClick={() => setKbMode(!kbMode)}>Version kettlebell</button>}
           </div>
-          {s.fiches.map((f) => <ExerciseRow key={f} id={f} onOpen={onExercise} kbMode={kbMode} />)}
+          {s.fiches.map((f) => <ExerciseRow key={f} id={f} onOpen={onExercise} kbMode={kbMode} level={st.level} />)}
         </>
       )}
       {s.force?.length > 0 && (
         <>
           <div className="section-title">Force kettlebell{Number(state.profile.kb) > 0 ? ` (${state.profile.kb} kg)` : ''}</div>
-          <p className="muted small">Les études montrent que la force lourde + la pliométrie améliorent l'économie de course. 1 à 2 fois par semaine, loin des séances dures.</p>
-          {s.force.map((f) => <ExerciseRow key={f} id={f} onOpen={onExercise} />)}
+          {s.force.map((f) => <ExerciseRow key={f} id={f} onOpen={onExercise} level={st.level} />)}
         </>
       )}
+      {isRenfo && !s.adapted && (
+        <p className="muted small pad">Niveau muscu <b>{STRENGTH_LEVELS[st.level]}</b>. Note ton ressenti après chaque renfo : 3 séances faciles (RE ≤ 6) et tu passes au niveau au-dessus automatiquement.</p>
+      )}
       {(s.code === 'E' || s.code === 'X') && (
-        <details className="card"><summary>Mobilité après la séance (10 min)</summary>{MOBILITE_SESSION.map((f) => <ExerciseRow key={f} id={f} onOpen={onExercise} />)}</details>
+        <details className="card glass"><summary>Mobilité après la séance (10 min)</summary>{MOBILITE_SESSION.map((f) => <ExerciseRow key={f} id={f} onOpen={onExercise} level={st.level} />)}</details>
       )}
 
-      {s.code !== 'M' && s.code !== 'C' && (
+      {s.code !== 'M' && s.code !== 'C' && (s.done || s.date <= today()) && (
         <>
-          <div className="section-title">Analyse de la séance</div>
+          <div className="section-title">Analyse avec ta montre</div>
           <AnalysisCard analysis={s.analysis} />
-          {(s.done || s.date <= new Date().toISOString().slice(0, 10)) && <Analysis s={s} client={client} onDone={(analysis) => onSave({ ...s, done: true, analysis }, 'Séance analysée')} />}
+          <Analysis s={s} client={client} onDone={(analysis) => onSave({ ...s, done: true, analysis }, 'Séance analysée')} />
         </>
       )}
 
       {s.done && s.feedback && (
-        <div className="card"><b>Fait ✅</b><p className="muted small">RE {s.feedback.re} · sensations {s.feedback.sensations}/10 · lever {s.feedback.lever}/10{s.feedback.pain ? ` · douleur ${s.feedback.pain}/10` : ''}</p>{s.feedback.note && <p>{s.feedback.note}</p>}</div>
+        <div className="card glass"><b>Fait ✅</b><p className="muted small">RE {s.feedback.re} · sensations {s.feedback.sensations}/10 · lever {s.feedback.lever}/10{s.feedback.pain ? ` · douleur ${s.feedback.pain}/10` : ''}</p>{s.feedback.note && <p>{s.feedback.note}</p>}</div>
       )}
 
       {mode === 'done' && (
-        <div className="card">
+        <div className="card glass">
           <Field label="Effort ressenti (RE)"><Scale value={fb.re} onChange={(v) => setFb({ ...fb, re: v })} min={1} max={10} labels={['Très facile', 'Maximal']} /></Field>
           <Field label="Sensations pendant la séance"><Scale value={fb.sensations} onChange={(v) => setFb({ ...fb, sensations: v })} min={1} max={10} labels={['Épuisé', 'Super forme']} /></Field>
           <Field label="État général au lever"><Scale value={fb.lever} onChange={(v) => setFb({ ...fb, lever: v })} min={1} max={10} labels={['Moral bas', 'Excellent']} /></Field>
@@ -112,33 +150,9 @@ export default function SessionSheet({ s, state, client, onClose, onSave, onMove
         </div>
       )}
 
-      {mode === 'move' && (
-        <div className="card">
-          <b>Déplacer la séance</b>
-          <div className="day-pick">
-            {[-7, 0, 7].map((off) => (
-              <div key={off}>
-                <div className="muted small">{off < 0 ? 'Semaine précédente' : off > 0 ? 'Semaine suivante' : 'Cette semaine'}</div>
-                <div className="day-grid">
-                  {DAY_NAMES.map((n, d) => {
-                    const date = addDays(mon, off + d);
-                    return <button key={date} className={`${date === target ? 'on' : ''} ${date === s.date ? 'orig' : ''}`} onClick={() => setTarget(date)}>{n.slice(0, 3)}<small>{parse(date).getDate()}</small></button>;
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-          {warns.map((w) => <div key={w} className="warn">{w}</div>)}
-          <button className="btn primary big" disabled={target === s.date} onClick={() => onMove(s.id, target)}>Déplacer ici</button>
-        </div>
-      )}
-
-      {!mode && (
+      {!mode && s.code !== 'C' && (
         <div className="actions">
-          {s.code !== 'C' && <button className="btn primary" onClick={() => setMode('done')}><Icon name="check" /> {s.done ? 'Modifier mon retour' : 'J’ai fait la séance'}</button>}
-          {!s.done && <button className="btn" onClick={() => setMode('move')}><Icon name="move" /> Déplacer</button>}
-          {s.code !== 'C' && s.code !== 'M' && !s.done && <button className="btn" onClick={() => onExport(s)}><Icon name="watch" /> Envoyer à ma montre</button>}
-          <button className="btn" onClick={() => onShare(s)}><Icon name="send" /> Partager à mon frère</button>
+          <button className="btn primary" onClick={() => setMode('done')}><Icon name="check" /> {s.done ? 'Modifier mon ressenti' : 'J’ai fait la séance'}</button>
           {s.done && <button className="btn ghost" onClick={() => onSave({ ...s, done: false, feedback: null, analysis: null })}>Marquer comme non faite</button>}
         </div>
       )}

@@ -1,5 +1,6 @@
 import SessionCard, { RestCard } from './SessionCard.jsx';
 import { Icon } from './ui.jsx';
+import Avatar from './Avatar.jsx';
 import { BLOCS, FORMATS, LEVELS } from '../data/knowledge.js';
 import { addDays, daysBetween, monday, parse, today, weekOf } from '../lib/plan.js';
 
@@ -29,13 +30,16 @@ export default function Home({ state, onOpen, go, onInjury, onAddGoal }) {
 
   return (
     <div className="page">
-      <div className="brand">LUMIO <span>TRAIL</span></div>
+      <div className="page-head">
+        <Avatar src={profile.avatar} name={profile.name} size={46} onClick={() => go('profile')} />
+        <div><span className="muted small">{parse(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} / {parse(t).toLocaleDateString('fr-FR', { weekday: 'short' })}</span><h1>Aujourd'hui</h1></div>
+      </div>
       <Hero
         title={`Salut ${profile.name} 👋`}
         sub={goal ? `${goal.name} · ${goal.distance} km${goal.dplus ? ` · ${goal.dplus} m D+` : ''} · J-${Math.max(0, daysBetween(t, goal.date))}` : 'Entraînement libre, sans objectif pour l’instant'}
       />
 
-      <div className="card glass stat-card">
+      <button className="card glass stat-card" onClick={() => go('program')}>
         <div>
           <div className="eyebrow">{bloc?.label || 'Plan'}</div>
           {goal ? (
@@ -46,7 +50,7 @@ export default function Home({ state, onOpen, go, onInjury, onAddGoal }) {
           <div className="muted small">{goal ? `${FORMATS[goal.format]?.label} · ` : ''}{level}</div>
         </div>
         <div className="ring" style={{ '--p': wk.length ? done / wk.length : 0 }}><span>{done}/{wk.length}</span></div>
-      </div>
+      </button>
       {bloc && <p className="muted small pad">{bloc.desc}</p>}
       {!goal && (
         <button className="banner mint" onClick={onAddGoal}>
@@ -69,7 +73,7 @@ export default function Home({ state, onOpen, go, onInjury, onAddGoal }) {
       <div className="tiles">
         <button className="tile glass" onClick={onInjury}><Icon name="bandage" /><span>J'ai mal</span></button>
         <button className="tile glass" onClick={() => go('nutrition')}><Icon name="food" /><span>Nutrition</span></button>
-        <button className="tile glass" onClick={() => go('activities')}><Icon name="watch" /><span>Activités</span></button>
+        <button className="tile glass" onClick={() => go('library')}><Icon name="dumbbell" /><span>Exercices</span></button>
       </div>
       {lastWeekDone > 0 && <p className="muted small pad">Semaine dernière : {lastWeekDone} séance{lastWeekDone > 1 ? 's' : ''} faite{lastWeekDone > 1 ? 's' : ''}.</p>}
     </div>
