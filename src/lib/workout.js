@@ -11,7 +11,7 @@ const W = {
   halo: { nom: 'Halo kettlebell légère', anim: 'halo', sec: 40, cue: 'Tourne la KB autour de la tête, gainage serré. Change de sens à mi-temps.' },
   squatVide: { nom: 'Squats à vide', anim: 'squatAir', sec: 40, cue: 'Descente contrôlée, genoux dans l’axe des pieds, 10-12 répétitions.' },
   fentes: { nom: 'Fentes arrière à vide', anim: 'fenteAir', sec: 40, cue: 'Grand pas en arrière, genou arrière qui frôle le sol, buste droit. Alterne les jambes.' },
-  deadbug: { nom: 'Dead bug lent', anim: 'deadbug', sec: 40, cue: 'Bas du dos collé au sol, bras et jambe opposés s’allongent.' },
+  deadbug: { nom: 'Dead bug lent', anim: 'deadbugAir', sec: 40, cue: 'Bas du dos collé au sol, bras et jambe opposés s’allongent.' },
   pont: { nom: 'Pont fessier', anim: 'pontSol', sec: 30, cue: 'Monte le bassin en serrant les fessiers, 2 s en haut.' },
   planche: { nom: 'Planche facile', anim: 'planche', sec: 25, cue: 'Sur les genoux si besoin : on réveille la sangle abdominale.' },
   sautsDoux: { nom: '3 × 3 petits sauts progressifs', anim: 'cmj', sec: 40, cue: 'De plus en plus haut, réception silencieuse. Prépare tendons et genoux.' },
@@ -64,11 +64,11 @@ export function parseDose(dose) {
   return blocks.length ? blocks : [{ sets: 1, sec: null, reps: null, raw: dose }];
 }
 
-const REST = { livre: 30, kb: 75, force: 60 };
+const REST = { livre: 20, kb: 60, force: 45 };
 const EXPLO = ['R4', 'R5', 'R6'];
 
 // Liste des étapes jouées par le lecteur
-export function buildWorkout(s, state) {
+export function buildWorkout(s, state, trim = 0) {
   const st = strengthOf(state, s);
   const level = st.level;
   const steps = [];
@@ -85,24 +85,30 @@ export function buildWorkout(s, state) {
     blocks.forEach((b) => {
       const bAnim = (ex.blockAnims || []).find(([re]) => re.test(`${b.label || ''} ${b.raw}`))?.[1] || ex.anim;
       const sides = b.perSide ? [/côté/.test(b.raw) ? 'Côté gauche' : 'Jambe gauche', /côté/.test(b.raw) ? 'Côté droit' : 'Jambe droite'] : [null];
-      for (let i = 1; i <= b.sets; i++) {
+      const sets = Math.max(Math.min(2, b.sets), b.sets - trim);
+      for (let i = 1; i <= sets; i++) {
         sides.forEach((side, j) => {
           steps.push({
             kind: 'work', exId: x.id, nom: (ex.anims || []).find(([a]) => a === bAnim)?.[1] || ex.nom, anim: bAnim, dose,
             sec: b.sec || null, reps: b.reps, dist: b.dist, what: b.what, block: b.label,
             phases: ex.phases?.[level] && b.sec && ex.phases[level].reduce((n, p) => n + p[0], 0) === b.sec ? ex.phases[level] : null,
-            info: `${b.label ? `${b.label} · ` : ''}Série ${i}/${b.sets}${side ? ` · ${side}` : ''}`,
+            info: `${b.label ? `${b.label} · ` : ''}Série ${i}/${sets}${side ? ` · ${side}` : ''}`,
             cue: ex.consignes?.[(i - 1) % (ex.consignes?.length || 1)] || '',
           });
           if (side && j === 0 && b.sec) steps.push({ kind: 'switch', nom: 'Change de côté', anim: bAnim, sec: 5, info: sides[1] });
         });
-        if (i < b.sets) steps.push({ kind: 'rest', nom: 'Récupération', anim: bAnim, sec: rest, info: `Prochaine série : ${ex.nom}` });
+        if (i < sets) steps.push({ kind: 'rest', nom: 'Récupération', anim: bAnim, sec: rest, info: `Prochaine série : ${ex.nom}` });
       }
     });
     const next = circuit[k + 1] && EXERCISES[circuit[k + 1].id];
-    if (next) steps.push({ kind: 'rest', nom: 'Récupération', anim: next.anim, sec: 60, info: `Ensuite : ${next.nom}`, next: next.nom });
+    if (next) steps.push({ kind: 'rest', nom: 'Récupération', anim: next.anim, sec: 40, info: `Ensuite : ${next.nom}`, next: next.nom });
   });
   steps.forEach((x, i) => { x.i = i; });
+  if (trim < 3 && workoutMinutes(steps) > 48) {
+    const short = buildWorkout(s, state, trim + 1);
+    short.trimmed = true;
+    return short;
+  }
   return steps.filter((x) => !(x.kind === 'prep' && !x.sec)).map((x, i) => ({ ...x, i }));
 }
 

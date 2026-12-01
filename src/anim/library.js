@@ -248,10 +248,16 @@ export const ANIMS = {
     [[0, { hip: [0, 97], fN: [3, 12], fF: [-3, 12], faN: -40 }], [0.5, { hip: [0, 90], fN: [3, 6], fF: [-3, 6], faN: -25 }]],
     { rope: true, stance: 8, flare: 1 }
   ),
+  // Sautillements « corde à sauter » : vrais petits sauts sur l'avant du pied, poignets qui tournent
   cordeFake: make(
-    { ...ST, fN: [3, 5], fF: [-3, 5], faN: -20 },
-    0.62,
-    [[0, { hip: [0, 95], fN: [3, 11], fF: [-3, 11], faN: -40, hN: [18, -44, 's'], hF: [16, -44, 's'] }], [0.25, { hip: [0, 93], hN: [10, -40, 's'], hF: [8, -40, 's'] }], [0.5, { hip: [0, 90], hN: [6, -50, 's'], hF: [4, -50, 's'] }], [0.75, { hip: [0, 93], hN: [14, -54, 's'], hF: [12, -54, 's'] }]],
+    { ...ST, fN: [3, 6], fF: [-3, 6], faN: -30, faF: -30, hN: [16, -46, 's'], hF: [14, -46, 's'] },
+    0.6,
+    [
+      [0, { hip: [0, 87] }],
+      [0.14, { hip: [0, 92], fN: [3, 7], fF: [-3, 7], faN: -45, faF: -45, hN: [12, -42, 's'], hF: [10, -42, 's'] }],
+      [0.42, { hip: [0, 102], fN: [3, 17], fF: [-3, 17], faN: -38, faF: -38, hN: [8, -48, 's'], hF: [6, -48, 's'] }],
+      [0.72, { hip: [0, 95], fN: [3, 10], fF: [-3, 10], faN: -40, faF: -40, hN: [14, -52, 's'], hF: [12, -52, 's'] }],
+    ],
     { stance: 8, flare: 1 }
   ),
 
@@ -367,4 +373,5 @@ const noKb = (a, handsOver = {}) => ({ ...a, keys: a.keys.map((k) => { const { k
 ANIMS.squatAir = noKb(ANIMS.goblet, { hN: [44, -4, 's'], hF: [42, -4, 's'] });
 ANIMS.fenteAir = noKb(ANIMS.fente, { hN: [6, -40, 's'], hF: [4, -40, 's'] });
 ANIMS.stepUpKB = { ...ANIMS.stepUp, keys: ANIMS.stepUp.keys.map((k) => ({ t: k.t, pose: { ...k.pose, kb: { at: 'hN', dy: -12 } } })) };
+ANIMS.deadbugAir = noKb(ANIMS.deadbug);
 ANIMS.pontSol = noKb(ANIMS.pont, { hN: [-26, 4], hF: [-28, 4] });

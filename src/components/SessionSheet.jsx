@@ -55,10 +55,12 @@ export default function SessionSheet({ s, state, client, corosOn, onClose, onSav
   const isRenfo = s.code === 'M' || s.code === 'R';
   const circuit = mixedCircuit(s, state.profile, st.level);
   const [play, setPlay] = useState(false);
+  const [warmOpen, setWarmOpen] = useState(null);
   const formRef = useRef(null);
   useEffect(() => { if (mode === 'done') setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); }, [mode]);
   const warm = isRenfo && circuit.length ? warmupFor(s, state.profile) : [];
-  const totalMin = warm.length ? workoutMinutes(buildWorkout(s, state)) : 0;
+  const wk = warm.length ? buildWorkout(s, state) : null;
+  const totalMin = wk ? workoutMinutes(wk) : 0;
 
   return (
     <Sheet open onClose={onClose} title={parse(s.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} full>
@@ -117,15 +119,21 @@ export default function SessionSheet({ s, state, client, corosOn, onClose, onSav
       {warm.length > 0 && (
         <button className="launch" onClick={() => setPlay(true)}>
           <span className="launch-ic"><Icon name="play" size={26} /></span>
-          <span><b>{s.done ? 'Refaire la séance' : 'Lancer la séance'}</b><small>Échauffement + circuit guidé · ~{totalMin} min · vidéo et chrono</small></span>
+          <span><b>{s.done ? 'Refaire la séance' : 'Lancer la séance'}</b><small>Échauffement + circuit guidé · ~{totalMin} min{wk?.trimmed ? ' (séries réduites pour tenir en 45 min)' : ''}</small></span>
         </button>
+      )}
+      {warmOpen && (
+        <Sheet open onClose={() => setWarmOpen(null)} title={warmOpen.nom} full>
+          <ExerciseAnim id={warmOpen.anim} className="ex-big" />
+          <div className="card glass"><h3>{warmOpen.nom}</h3><p className="muted">{warmOpen.sec} s</p><p>{warmOpen.cue}</p></div>
+        </Sheet>
       )}
       {warm.length > 0 && (
         <>
           <div className="section-title">Échauffement · {warmupMinutes(warm)} min</div>
           <div className="card glass warm-list">
             {warm.map((w) => (
-              <div key={w.nom} className="warm-row"><ExerciseAnim id={w.anim} still className="ex-thumb" /><span className="ex-txt"><b>{w.nom}</b><span className="muted small">{w.sec} s · {w.cue}</span></span></div>
+              <button key={w.nom} className="warm-row" onClick={() => setWarmOpen(w)}><ExerciseAnim id={w.anim} still className="ex-thumb" /><span className="ex-txt"><b>{w.nom}</b><span className="muted small">{w.sec} s · {w.cue}</span></span><Icon name="play" size={18} /></button>
             ))}
           </div>
         </>

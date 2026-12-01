@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from './ui.jsx';
 import ExerciseAnim from './ExerciseAnim.jsx';
 import { buildWorkout, workoutMinutes } from '../lib/workout.js';
@@ -31,7 +32,7 @@ function loadSaved(id, n) {
   return null;
 }
 
-export default function WorkoutPlayer({ s, state, onClose, onFinish }) {
+function WorkoutPlayerInner({ s, state, onClose, onFinish }) {
   const steps = useMemo(() => buildWorkout(s, state), [s, state]);
   const [saved, setSaved] = useState(() => loadSaved(s.id, steps.length));
   const [i, setI] = useState(0);
@@ -190,4 +191,9 @@ export default function WorkoutPlayer({ s, state, onClose, onFinish }) {
       </div>
     </div>
   );
+}
+
+// Rendu au niveau de la page (sinon le lecteur reste coincé dans la fiche de la séance)
+export default function WorkoutPlayer(props) {
+  return createPortal(<WorkoutPlayerInner {...props} />, document.body);
 }

@@ -103,7 +103,7 @@ export const EXERCISES = {
   etMollets: { levels: ['2 × 30 s', '2 × 30 s', '3 × 40 s'], cat: 'mobilite', nom: 'Étirement mollets', anim: 'etMollets', dose: '2 × 30 s par jambe', consignes: ['Mains au mur, jambe arrière tendue, talon au sol.', 'Puis genou fléchi pour le soléaire.'] },
   etHanches: { levels: ['2 × 30 s', '2 × 40 s', '3 × 45 s'], cat: 'mobilite', nom: 'Fléchisseurs de hanche', anim: 'etHanches', dose: '2 × 30 s par côté', consignes: ['Fente basse, genou arrière au sol.', 'Avancer le bassin, serrer le fessier arrière.'] },
   etDos: { levels: ['2 × 30 s', '2 × 40 s', '3 × 45 s'], cat: 'mobilite', nom: 'Dos et épaules', anim: 'etDos', dose: '2 × 30 s', consignes: ['À genoux, fesses vers les talons, bras loin devant.', 'Respirer dans le dos.'] },
-  deadbug: { levels: ['2 × 6 par côté', '3 × 8 par côté', '3 × 10 par côté, élastique ou KB légère'], cat: 'mobilite', nom: 'Dead bug', anim: 'deadbug', dose: '2 × 8 par côté', consignes: ['Dos plaqué au sol, tendre bras et jambe opposés lentement.'] },
+  deadbug: { levels: ['2 × 6 par côté', '3 × 8 par côté', '3 × 10 par côté, élastique ou KB légère'], cat: 'mobilite', nom: 'Dead bug', anim: 'deadbugAir', dose: '2 × 8 par côté', consignes: ['Dos plaqué au sol, tendre bras et jambe opposés lentement.'] },
 
   // ——— Séances spéciales du livre ———
   I2: { cat: 'seances', nom: 'Myo Cross Max', anim: 'chaise', dose: '2 séries de 4-10 côtes', consignes: ['Côte ou escaliers de 15-30 %, un mur ou un arbre en bas.', 'Monter très vite 30 s à 1 min, redescendre en trottinant.', 'En bas : chaise contre le mur aussi longtemps que la montée.', '3 min entre les séries.'] },
