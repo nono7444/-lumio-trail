@@ -637,3 +637,10 @@ input[type="range"] { padding: 0; background: transparent; accent-color: var(--m
 .pl-end { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 30px; text-align: center; }
 .pl-end h1 { font-size: 32px; margin: 0; }
 .pl-trophy { width: 96px; height: 96px; border-radius: 48px; background: rgba(52,226,166,.2); color: var(--mint); display: grid; place-items: center; box-shadow: 0 0 60px rgba(52,226,166,.35); }
+.pl-total { display: inline-flex; align-items: center; gap: 6px; color: #fff; }
+.pl-total.on { background: var(--mint); color: #062118; }
+.pl-total svg { fill: currentColor; }
+.pl-pause.sm { gap: 3px; }
+.pl-pause.sm i { width: 3px; height: 11px; border-radius: 1px; background: #fff; }
+.pl-paused { position: absolute; inset: 0; z-index: 5; background: rgba(5,8,7,.78); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 30px; }
+.pl-paused b { font-size: 30px; }

@@ -22,8 +22,18 @@ function beep(freq = 880, ms = 120, vol = 0.18) {
 const fmt = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, Math.ceil(s) % 60)).padStart(2, '0')}`;
 const KIND = { warm: 'Échauffement', prep: 'Prépare-toi', work: 'Effort', rest: 'Récup', switch: 'Change de côté' };
 
+const KEY = (id) => `lumio-trail-player-${id}`;
+function loadSaved(id, n) {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY(id)) || 'null');
+    if (v && v.i > 0 && v.i < n && Date.now() - v.at < 12 * 3600e3) return v;
+  } catch { /* stockage indisponible */ }
+  return null;
+}
+
 export default function WorkoutPlayer({ s, state, onClose, onFinish }) {
   const steps = useMemo(() => buildWorkout(s, state), [s, state]);
+  const [saved, setSaved] = useState(() => loadSaved(s.id, steps.length));
   const [i, setI] = useState(0);
   const [left, setLeft] = useState(steps[0]?.sec || 0);
   const [up, setUp] = useState(0); // chrono montant pour les séries en répétitions
@@ -40,6 +50,15 @@ export default function WorkoutPlayer({ s, state, onClose, onFinish }) {
     return () => { wake.current?.release?.().catch?.(() => {}); };
   }, []);
 
+  // Sauvegarde de l'étape en cours (pour reprendre si on quitte)
+  useEffect(() => {
+    if (saved) return;
+    try {
+      if (done) localStorage.removeItem(KEY(s.id));
+      else if (i > 0) localStorage.setItem(KEY(s.id), JSON.stringify({ i, total, at: Date.now() }));
+    } catch { /* rien */ }
+  }, [i, done, saved, total]);
+
   const go = (n) => {
     if (n >= steps.length) { setDone(true); beep(660, 500); return; }
     const k = Math.max(0, n);
@@ -49,7 +68,7 @@ export default function WorkoutPlayer({ s, state, onClose, onFinish }) {
   };
 
   useEffect(() => {
-    if (paused || done) return undefined;
+    if (paused || done || saved) return undefined;
     const t = setInterval(() => {
       setTotal((x) => x + 1);
       if (timed) {
@@ -68,6 +87,22 @@ export default function WorkoutPlayer({ s, state, onClose, onFinish }) {
   const next = steps.slice(i + 1).find((x) => x.kind === 'work' || x.kind === 'warm');
   const progress = (i + (timed && step.sec ? 1 - left / step.sec : 0)) / steps.length;
   const remainingMin = workoutMinutes(steps.slice(i + 1));
+
+  if (saved) {
+    const st = steps[saved.i];
+    return (
+      <div className="player done">
+        <div className="pl-end">
+          <div className="pl-trophy"><Icon name="play" size={40} /></div>
+          <h1>Reprendre la séance ?</h1>
+          <p className="muted">Tu t’étais arrêté à l’étape {saved.i + 1}/{steps.length} : <b>{st?.nom}</b>{st?.info ? ` · ${st.info}` : ''}.</p>
+          <button className="btn primary big" onClick={() => { setTotal(saved.total || 0); go(saved.i); setSaved(null); }}>Reprendre</button>
+          <button className="btn ghost" onClick={() => { try { localStorage.removeItem(KEY(s.id)); } catch { /* rien */ } setSaved(null); }}>Recommencer depuis le début</button>
+          <button className="link" onClick={onClose}>Fermer</button>
+        </div>
+      </div>
+    );
+  }
 
   if (done) {
     return (
@@ -90,9 +125,18 @@ export default function WorkoutPlayer({ s, state, onClose, onFinish }) {
       <div className="pl-top">
         <button className="round" onClick={onClose} aria-label="Quitter"><Icon name="close" size={20} /></button>
         <div className="pl-prog"><i style={{ width: `${Math.min(100, progress * 100)}%` }} /></div>
-        <span className="pl-total">{fmt(total)}</span>
+        <button className={`pl-total ${paused ? 'on' : ''}`} onClick={() => setPaused(!paused)} aria-label={paused ? 'Reprendre' : 'Pause'}>
+          {paused ? <Icon name="play" size={14} /> : <span className="pl-pause sm"><i /><i /></span>} {fmt(total)}
+        </button>
       </div>
 
+      {paused && (
+        <div className="pl-paused" onClick={() => setPaused(false)}>
+          <b>En pause</b>
+          <button className="pl-main" aria-label="Reprendre"><Icon name="play" size={30} /></button>
+          <span className="muted small">Touche pour reprendre · ta progression est gardée si tu quittes</span>
+        </div>
+      )}
       <div className="pl-bottom">
         <span className="pl-kind">{KIND[step.kind]}{step.info ? ` · ${step.info}` : ''}</span>
         <h2>{step.nom}</h2>
@@ -112,7 +156,7 @@ export default function WorkoutPlayer({ s, state, onClose, onFinish }) {
               {paused ? <Icon name="play" size={30} /> : <span className="pl-pause"><i /><i /></span>}
             </button>
           ) : (
-            <button className="pl-main ok" onClick={() => { beep(1320, 200); go(i + 1); }}>
+            <button className="pl-main ok" onClick={() => { beep(1320, 200); setPaused(false); go(i + 1); }}>
               <Icon name="check" size={28} /><small>Série faite</small>
             </button>
           )}
