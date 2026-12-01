@@ -14,6 +14,8 @@ import Program from './components/Program.jsx';
 import Avatar from './components/Avatar.jsx';
 import { strengthOf, updateStrength } from './lib/strength.js';
 import SessionSheet from './components/SessionSheet.jsx';
+import RacePredictor from './components/RacePredictor.jsx';
+import WeekReview from './components/WeekReview.jsx';
 import InjurySheet from './components/InjurySheet.jsx';
 import { Icon, Toast } from './components/ui.jsx';
 import { loadState, saveState } from './lib/storage.js';
@@ -25,6 +27,7 @@ const TABS = [
   { id: 'home', icon: 'home', label: 'Accueil' },
   { id: 'planning', icon: 'cal', label: 'Planning' },
   { id: 'feed', icon: 'team', label: 'Communauté' },
+  { id: 'race', icon: 'flag', label: 'Course' },
   { id: 'nutrition', icon: 'food', label: 'Nutrition' },
   { id: 'analytics', icon: 'chart', label: 'Analyse' },
   { id: 'profile', icon: 'user', label: 'Profil' },
@@ -36,6 +39,7 @@ const shareable = (s) => { const { settings, ...rest } = s; return rest; };
 export default function App() {
   const [state, setState] = useState(undefined);
   const [tab, setTab] = useState('home');
+  const [review, setReview] = useState(null);
   const [open, setOpen] = useState(null);
   const [exercise, setExercise] = useState(null);
   const [injuryOpen, setInjuryOpen] = useState(false);
@@ -183,7 +187,8 @@ export default function App() {
   const level = strengthOf(state).level;
   const corosOn = Boolean(links.intervals);
   const page = {
-    home: <Home state={state} onOpen={setOpen} go={go} onInjury={() => setInjuryOpen(true)} onAddGoal={() => setNewGoal(true)} />,
+    home: <Home state={state} onOpen={setOpen} go={go} onInjury={() => setInjuryOpen(true)} onAddGoal={() => setNewGoal(true)} onReview={setReview} />,
+    race: <RacePredictor state={state} update={update} />,
     planning: <Planning state={state} onOpen={setOpen} onMove={moveSession} onExportWeek={exportSessions} onProgram={() => setProgram(true)} corosOn={corosOn} />,
     library: <Library onExercise={setExercise} level={level} />,
     nutrition: <Nutrition state={state} />,
@@ -228,6 +233,7 @@ export default function App() {
         ))}
       </nav>
 
+      {review && <WeekReview state={state} mon={review} client={links.intervals || links.strava ? client : null} onClose={() => setReview(null)} />}
       {open && (
         <SessionSheet
           s={state.sessions.find((x) => x.id === open.id) || open}

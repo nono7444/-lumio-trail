@@ -3,6 +3,7 @@ import { Icon } from './ui.jsx';
 import Avatar from './Avatar.jsx';
 import { BLOCS, FORMATS, LEVELS } from '../data/knowledge.js';
 import { addDays, daysBetween, monday, parse, today, weekOf } from '../lib/plan.js';
+import { reviewWeek } from '../lib/review.js';
 
 export function Hero({ title, sub, children }) {
   return (
@@ -16,7 +17,7 @@ export function Hero({ title, sub, children }) {
   );
 }
 
-export default function Home({ state, onOpen, go, onInjury, onAddGoal }) {
+export default function Home({ state, onOpen, go, onInjury, onAddGoal, onReview }) {
   const { profile, goal, sessions, injury } = state;
   const t = today();
   const todays = sessions.filter((s) => s.date === t);
@@ -27,6 +28,8 @@ export default function Home({ state, onOpen, go, onInjury, onAddGoal }) {
   const done = wk.filter((s) => s.done).length;
   const lastWeekDone = weekOf(sessions, addDays(monday(t), -7)).filter((s) => s.done).length;
   const level = LEVELS.find((l) => l.id === profile.level)?.label;
+  const rw = reviewWeek(t);
+  const rwCount = rw ? weekOf(sessions, rw).length : 0;
 
   return (
     <div className="page">
@@ -64,6 +67,12 @@ export default function Home({ state, onOpen, go, onInjury, onAddGoal }) {
         </button>
       )}
 
+      {rw && rwCount > 0 && (
+        <button className="banner review" onClick={() => onReview(rw)}>
+          <Icon name="chart" /><span><b>Ton bilan de la semaine est prêt</b><br />{rw === monday(t) ? 'Comment s’est passée cette semaine ?' : 'Retour sur la semaine dernière'} · séances, volume, conseils.</span>
+        </button>
+      )}
+
       <div className="section-title">Aujourd'hui</div>
       {todays.length ? todays.map((s) => <SessionCard key={s.id} s={s} onOpen={onOpen} active={!s.done} />) : <RestCard />}
 
@@ -74,6 +83,7 @@ export default function Home({ state, onOpen, go, onInjury, onAddGoal }) {
         <button className="tile glass" onClick={onInjury}><Icon name="bandage" /><span>J'ai mal</span></button>
         <button className="tile glass" onClick={() => go('nutrition')}><Icon name="food" /><span>Nutrition</span></button>
         <button className="tile glass" onClick={() => go('library')}><Icon name="dumbbell" /><span>Exercices</span></button>
+        <button className="tile glass" onClick={() => onReview(rw || addDays(monday(t), -7))}><Icon name="chart" /><span>Bilan</span></button>
       </div>
       {lastWeekDone > 0 && <p className="muted small pad">Semaine dernière : {lastWeekDone} séance{lastWeekDone > 1 ? 's' : ''} faite{lastWeekDone > 1 ? 's' : ''}.</p>}
     </div>

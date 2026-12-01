@@ -40,6 +40,20 @@ export default function Profile({ state, update, onReplan, onLogout, onDeletePla
         <span className="muted small">{LEVELS.find((l) => l.id === profile.level)?.label} · muscu {STRENGTH_LEVELS[strengthOf(state).level]}</span>
       </div>
 
+      <div className="pstats">
+        {[
+          ['run', '#34e2a6', 'Séances', (state.sessions || []).filter((x) => x.done).length],
+          ['flag', '#f5b942', 'Courses', (state.sessions || []).filter((x) => x.done && x.code === 'C').length],
+          ['cal', '#8fb8ff', 'Semaines', new Set((state.sessions || []).filter((x) => x.done).map((x) => x.week)).size],
+          ['bolt', '#d7ff3a', 'VMA', vma ? vma.toFixed(1) : '—'],
+          ['heart', '#ef5a6f', 'FC max', Number(profile.hrMax) || (profile.age ? Math.round(208 - 0.7 * Number(profile.age)) : '—')],
+          ['sparkle', '#c79bff', 'VO2max', vma ? Math.round(vma * 3.5) : '—'],
+        ].map(([ic, col, label, val]) => (
+          <div key={label} className="pstat"><span style={{ color: col }}><Icon name={ic} size={22} /></span><small>{label}</small><b>{val}</b></div>
+        ))}
+      </div>
+      {!vma && <p className="muted small pad">Fais le test de 6 min (plus bas) pour avoir ta VMA et ton VO2max estimé.</p>}
+
       <div className="card glass list">
         <button className="list-row" onClick={() => open('profil')}><span>Profil</span><span className="muted">{profile.weight} kg · {profile.height} cm · {LEVELS.find((l) => l.id === profile.level)?.label}</span></button>
         <button className="list-row" onClick={() => (goal ? open('objectif') : onSetGoal())}><span>Objectif</span><span className="muted">{goal ? `${goal.name} · ${goal.distance} km` : 'Entraînement libre'}</span></button>

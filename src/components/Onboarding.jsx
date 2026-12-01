@@ -12,26 +12,36 @@ export const emptyProfile = {
   pastInjuries: [], kb: '12', days: [1, 3, 5, 6], longDay: 5, level: null,
 };
 
-export function RaceSearch({ onPick }) {
+export function RaceSearch({ onPick, picked }) {
   const [q, setQ] = useState('');
   const [fmt, setFmt] = useState('');
+  const [open, setOpen] = useState(!picked);
   const list = searchRaces(q, fmt).slice(0, 12);
+  if (!open) {
+    return (
+      <div className="card glass race-picked">
+        <span><Icon name="flag" size={18} /> <b>{picked}</b></span>
+        <button type="button" className="link" onClick={() => setOpen(true)}>Changer</button>
+      </div>
+    );
+  }
   return (
     <div className="card glass">
       <div className="search"><Icon name="search" size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher une course (6000D, UTMB…)" /></div>
-      <div className="chips">
+      <div className="chips scroll">
         {[['', 'Toutes'], ['court', '< 42 km'], ['long', '42-80 km'], ['ultra', '> 80 km']].map(([v, l]) => <button key={v} type="button" className={`chip ${fmt === v ? 'on' : ''}`} onClick={() => setFmt(v)}>{l}</button>)}
       </div>
       <div className="race-list">
         {list.map((r) => (
-          <button key={r.name} type="button" className="race" onClick={() => onPick({ name: r.name, distance: String(r.km), dplus: String(r.dplus), date: nextDate(r.month) })}>
-            <b>{r.name}</b>
-            <span className="muted small">{r.place} · {r.km} km · {r.dplus} m D+ · {new Date(2026, r.month - 1, 1).toLocaleDateString('fr-FR', { month: 'long' })}</span>
+          <button key={r.name} type="button" className={`race ${picked === r.name ? 'on' : ''}`} onClick={() => { onPick({ name: r.name, distance: String(r.km), dplus: String(r.dplus), date: nextDate(r.month) }); setOpen(false); }}>
+            <span className="race-txt"><b>{r.name}</b>
+              <span className="muted small">{r.place} · {r.km} km · {r.dplus} m D+ · {new Date(2026, r.month - 1, 1).toLocaleDateString('fr-FR', { month: 'long' })}</span></span>
+            <Icon name={picked === r.name ? 'check' : 'plus'} size={20} />
           </button>
         ))}
         {!list.length && <p className="muted small">Pas trouvée : remplis les infos à la main ci-dessous.</p>}
       </div>
-      <p className="muted small">Distance, D+ et date sont indicatifs : vérifie-les sur le site de la course.</p>
+      <p className="muted small">Touche une course pour remplir le formulaire. Distance, D+ et date sont indicatifs : vérifie-les sur le site de la course.</p>
     </div>
   );
 }
@@ -40,7 +50,7 @@ export function GoalForm({ goal, setGoal }) {
   const fmt = formatFor(goal.distance);
   return (
     <>
-      <RaceSearch onPick={(r) => setGoal({ ...goal, ...r })} />
+      <RaceSearch picked={goal.name} onPick={(r) => setGoal({ ...goal, ...r })} />
       <div className="card glass">
         <Field label="Nom de la course"><input value={goal.name} placeholder="Maxi Race" onChange={(e) => setGoal({ ...goal, name: e.target.value })} /></Field>
         <Field label="Date"><input type="date" value={goal.date} min={addDays(today(), 7)} onChange={(e) => setGoal({ ...goal, date: e.target.value })} /></Field>
