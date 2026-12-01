@@ -6,19 +6,20 @@ import { Field, Icon, Scale, Sheet } from './ui.jsx';
 import { fmtMin } from './SessionCard.jsx';
 import { BLOCS, CODES } from '../data/knowledge.js';
 import { EXERCISES, MOBILITE_SESSION, STRENGTH_LEVELS } from '../data/exercises.js';
-import { explain } from '../lib/explain.js';
-import { strengthOf } from '../lib/strength.js';
+import { analysisTargets, explain } from '../lib/explain.js';
+import { mixedCircuit, strengthOf } from '../lib/strength.js';
+import CorosLogo from './CorosLogo.jsx';
 import { parse, today } from '../lib/plan.js';
 
-export function ExerciseRow({ id, onOpen, kbMode, level }) {
+export function ExerciseRow({ id, onOpen, level, tag, n }) {
   const ex = EXERCISES[id];
   if (!ex) return null;
-  const v = kbMode && ex.kettlebell ? { ...ex.kettlebell, cat: ex.cat } : ex;
-  const dose = !kbMode && level !== undefined && ex.levels ? ex.levels[level] : v.dose || ex.dose;
+  const dose = level !== undefined && ex.levels ? ex.levels[level] : ex.dose;
   return (
     <button className="ex-row" onClick={() => onOpen(id)}>
-      <ExerciseAnim id={v.anim} still className="ex-thumb" />
-      <span className="ex-txt"><b>{v.nom}</b><span className="muted small">{dose}</span></span>
+      {n ? <span className="ex-n">{n}</span> : null}
+      <ExerciseAnim id={ex.anim} still className="ex-thumb" />
+      <span className="ex-txt"><b>{ex.nom}{tag ? <span className={`ex-tag ${tag}`}>{tag === 'livre' ? 'Livre' : tag === 'kb' ? 'KB' : 'Force'}</span> : null}</b><span className="muted small">{dose}</span></span>
       <Icon name="next" size={18} />
     </button>
   );
@@ -45,19 +46,19 @@ function splitContenu(contenu) {
 export default function SessionSheet({ s, state, client, corosOn, onClose, onSave, onExport, onExercise }) {
   const [mode, setMode] = useState(null);
   const [fb, setFb] = useState(s.feedback || { re: 6, sensations: 7, lever: 7, pain: 0, note: '' });
-  const [kbMode, setKbMode] = useState(false);
   const c = CODES[s.code] || CODES.E;
   const parts = s.code === 'I' || s.code === 'S' ? splitContenu(s.contenu) : null;
   const ex = explain(s, state);
   const st = strengthOf(state);
   const isRenfo = s.code === 'M' || s.code === 'R';
+  const circuit = mixedCircuit(s, state.profile, st.level);
 
   return (
     <Sheet open onClose={onClose} title={parse(s.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} full>
       <div className="s-head" style={{ '--c': c.color }}>
         <div className="row-between">
           <span className="eyebrow">{c.label}{BLOCS[s.bloc] ? ` · ${BLOCS[s.bloc].label}` : ''}{s.planWeek ? ` · sem. ${s.planWeek} du livre` : ''}</span>
-          {corosOn && !s.done && !isRenfo && s.code !== 'C' && <button className="pill-btn coros" onClick={() => onExport(s)}><Icon name="watch" size={16} /> COROS</button>}
+          {corosOn && !s.done && !isRenfo && s.code !== 'C' && <button className="pill-btn coros" onClick={() => onExport(s)} aria-label="Envoyer à COROS"><CorosLogo size={18} /> Envoyer</button>}
         </div>
         <h2>{s.title}</h2>
         <div className="pills">
@@ -105,19 +106,11 @@ export default function SessionSheet({ s, state, client, corosOn, onClose, onSav
 
       {s.ficheLiee && (<><div className="section-title">Fiche du livre</div><ExerciseRow id={s.ficheLiee} onOpen={onExercise} /></>)}
 
-      {s.fiches?.length > 0 && (
+      {circuit.length > 0 && (
         <>
-          <div className="section-title row-between">
-            <span>{s.adapted ? 'Renfo adapté à ta douleur' : 'Renfo du livre'}</span>
-            {!s.adapted && <button className={`chip ${kbMode ? 'on' : ''}`} onClick={() => setKbMode(!kbMode)}>Version kettlebell</button>}
-          </div>
-          {s.fiches.map((f) => <ExerciseRow key={f} id={f} onOpen={onExercise} kbMode={kbMode} level={st.level} />)}
-        </>
-      )}
-      {s.force?.length > 0 && (
-        <>
-          <div className="section-title">Force kettlebell{Number(state.profile.kb) > 0 ? ` (${state.profile.kb} kg)` : ''}</div>
-          {s.force.map((f) => <ExerciseRow key={f} id={f} onOpen={onExercise} level={st.level} />)}
+          <div className="section-title">{s.adapted ? 'Renfo adapté à ta douleur' : `Circuit renfo · livre + ${Number(state.profile.kb) > 0 ? `kettlebell ${state.profile.kb} kg` : 'force'}`}</div>
+          {!s.adapted && s.force?.length > 0 && <p className="muted small pad">Enchaîne dans l’ordre, séries indiquées, 1 min de récup entre deux exercices. Une fiche du livre (gainage, équilibre, explosivité) puis un exercice de force : les muscles alternent, tu récupères en avançant.</p>}
+          {circuit.map((x, i) => <ExerciseRow key={x.id} id={x.id} n={i + 1} tag={x.src} onOpen={onExercise} level={st.level} />)}
         </>
       )}
       {isRenfo && !s.adapted && (
@@ -131,7 +124,7 @@ export default function SessionSheet({ s, state, client, corosOn, onClose, onSav
         <>
           <div className="section-title">Analyse avec ta montre</div>
           <AnalysisCard analysis={s.analysis} />
-          <Analysis s={s} client={client} onDone={(analysis) => onSave({ ...s, done: true, analysis }, 'Séance analysée')} />
+          <Analysis s={s} client={client} targets={analysisTargets(s, state)} onDone={(analysis) => onSave({ ...s, done: true, analysis }, 'Séance analysée')} />
         </>
       )}
 

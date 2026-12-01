@@ -24,7 +24,8 @@ import { applyInjury, buildFree, buildPlan, clearInjury, extendFree, mergeHistor
 const TABS = [
   { id: 'home', icon: 'home', label: 'Accueil' },
   { id: 'planning', icon: 'cal', label: 'Planning' },
-  { id: 'feed', icon: 'team', label: 'Activités' },
+  { id: 'feed', icon: 'team', label: 'Communauté' },
+  { id: 'nutrition', icon: 'food', label: 'Nutrition' },
   { id: 'analytics', icon: 'chart', label: 'Analyse' },
   { id: 'profile', icon: 'user', label: 'Profil' },
 ];
@@ -217,7 +218,7 @@ export default function App() {
   return (
     <div className="app">
       <div className="bg" />
-      {(tab === 'nutrition' || tab === 'library') && <button className="round glass-btn back-btn" onClick={() => setTab('home')}><Icon name="back" /></button>}
+      {tab === 'library' && <button className="round glass-btn back-btn" onClick={() => setTab('home')}><Icon name="back" /></button>}
       {page}
       <nav className="tabbar">
         {TABS.map((t) => (

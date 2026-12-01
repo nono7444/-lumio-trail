@@ -20,3 +20,20 @@ export function updateStrength(st, re, date) {
   if (s.streak <= -2 && s.level > 0) { s.level -= 1; s.streak = 0; msg = `Muscu : retour au niveau ${STRENGTH_LEVELS[s.level]} pour bien assimiler`; }
   return { strength: s, msg };
 }
+
+// Un seul circuit : fiches du livre et force kettlebell mélangées (une fiche, un exercice KB, etc.)
+const KB_BY_LEVEL = [['goblet', 'swing'], ['goblet', 'rdl1', 'swing'], ['goblet', 'rdl1', 'fente', 'swing', 'mollets']];
+const NO_KB = [['fente', 'mollets'], ['fente', 'stepUpKB', 'mollets'], ['fente', 'stepUpKB', 'mollets']];
+export function mixedCircuit(s, profile, level = 0) {
+  const book = s.fiches || [];
+  if (s.adapted) return book.map((id) => ({ id, src: 'livre' }));
+  if (!s.force?.length) return book.map((id) => ({ id, src: 'livre' }));
+  const hasKb = Number(profile?.kb) > 0;
+  const kb = (hasKb ? KB_BY_LEVEL : NO_KB)[Math.max(0, Math.min(2, level))];
+  const out = [];
+  for (let i = 0; i < Math.max(book.length, kb.length); i++) {
+    if (book[i]) out.push({ id: book[i], src: 'livre' });
+    if (kb[i]) out.push({ id: kb[i], src: hasKb ? 'kb' : 'force' });
+  }
+  return out;
+}

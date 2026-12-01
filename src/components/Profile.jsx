@@ -1,7 +1,8 @@
+import CorosLogo from './CorosLogo.jsx';
 import { useState } from 'react';
 import { DaysForm, GoalForm } from './Onboarding.jsx';
 import { Field, Icon, Seg, Sheet } from './ui.jsx';
-import Avatar, { pickPhoto } from './Avatar.jsx';
+import Avatar, { PhotoCropper, pickFile } from './Avatar.jsx';
 import { STRENGTH_LEVELS } from '../data/exercises.js';
 import { strengthOf } from '../lib/strength.js';
 import { LEVELS, paceZones } from '../data/knowledge.js';
@@ -22,6 +23,7 @@ export default function Profile({ state, update, onReplan, onLogout, onDeletePla
   const [confirm, setConfirm] = useState(false);
   const [test, setTest] = useState({ type: 'vma6', value: '', date: today() });
   const [err, setErr] = useState('');
+  const [crop, setCrop] = useState(null);
   const vma = (() => { const t = [...tests].reverse().find((x) => x.type === 'vma6'); return t ? Number(t.value) / 100 : Number(profile.vma) || null; })();
   const zones = paceZones(vma);
 
@@ -29,9 +31,11 @@ export default function Profile({ state, update, onReplan, onLogout, onDeletePla
 
   return (
     <div className="page">
+      {crop && <PhotoCropper url={crop} onCancel={() => setCrop(null)} onDone={(img) => { update({ profile: { ...profile, avatar: img } }); setCrop(null); }} />}
       <div className="profile-head">
-        <Avatar src={profile.avatar} name={profile.name} size={96} onClick={async () => { const img = await pickPhoto(); if (img) update({ profile: { ...profile, avatar: img } }); }} />
-        <button className="cam" onClick={async () => { const img = await pickPhoto(); if (img) update({ profile: { ...profile, avatar: img } }); }}><Icon name="camera" size={16} /></button>
+        <Avatar src={profile.avatar} name={profile.name} size={96} onClick={async () => { const u = await pickFile(); if (u) setCrop(u); }} />
+        <button className="cam" onClick={async () => { const u = await pickFile(); if (u) setCrop(u); }} aria-label="Changer la photo"><Icon name="camera" size={16} /></button>
+        {profile.avatar && <button className="link small" onClick={() => setCrop(profile.avatar)}>Ajuster la photo</button>}
         <h1>{profile.name}</h1>
         <span className="muted small">{LEVELS.find((l) => l.id === profile.level)?.label} · muscu {STRENGTH_LEVELS[strengthOf(state).level]}</span>
       </div>
@@ -45,7 +49,7 @@ export default function Profile({ state, update, onReplan, onLogout, onDeletePla
       <div className="section-title">Connexions</div>
       <div className="card glass list">
         <button className="list-row" onClick={() => open('connexion')}><span>Serveur Lumio</span><span className="muted">✅ {settings.userName}</span></button>
-        <button className="list-row" onClick={() => open('coros')}><span>COROS (via intervals.icu)</span><span className="muted">{links.intervals ? '✅ Connecté' : 'À connecter'}</span></button>
+        <button className="list-row" onClick={() => open('coros')}><span className="row-gap"><CorosLogo size={26} /> COROS <span className="muted small">via intervals.icu</span></span><span className="muted">{links.intervals ? '✅ Connecté' : 'À connecter'}</span></button>
         <button className="list-row" onClick={() => open('strava')}><span>Strava</span><span className="muted">{links.strava ? '✅ Connecté' : 'À connecter'}</span></button>
       </div>
       {syncInfo && <p className="muted small pad">{syncInfo}</p>}

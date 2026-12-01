@@ -116,3 +116,28 @@ export function workoutBars(s) {
   bars.push({ min: 10, h: 0.25 });
   return bars;
 }
+
+// Cibles chiffrées envoyées au serveur pour le débrief (allures en s/km, FC en bpm)
+function numTarget(re, vma, fcMax) {
+  const r = reRange(re);
+  if (!r) return null;
+  const lo = rowFor(r[0]);
+  const hi = rowFor(r[1]);
+  const out = { re: `${r[0]}-${r[1]}` };
+  if (vma) { out.paceMin = Math.round(3600 / ((vma * hi.vma[1]) / 100)); out.paceMax = Math.round(3600 / ((vma * lo.vma[0]) / 100)); }
+  if (fcMax) { out.hrMin = Math.round((fcMax * lo.fc[0]) / 100); out.hrMax = Math.round((fcMax * hi.fc[1]) / 100); }
+  return out;
+}
+export function analysisTargets(s, state) {
+  const vma = vmaOf(state);
+  const fcMax = fcMaxOf(state.profile);
+  const ex = explain(s, state);
+  const main = ex?.main || null;
+  return {
+    reps: main?.reps || null,
+    repSec: main?.on || null,
+    work: ex ? numTarget(s.re || '7-8', vma, fcMax) : null,
+    easy: numTarget(['E', 'X', 'L'].includes(s.code) ? (s.re || '5-6') : '5-6', vma, fcMax),
+    vma, fcMax,
+  };
+}

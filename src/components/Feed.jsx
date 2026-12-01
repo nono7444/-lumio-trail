@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Avatar from './Avatar.jsx';
 import Team from './Team.jsx';
+import CommunitySessions from './CommunitySessions.jsx';
 import MapView from './MapView.jsx';
 import ActivityDetail, { fmtPace, paceSec, sportOf } from './ActivityDetail.jsx';
 import { Icon } from './ui.jsx';
@@ -49,12 +50,14 @@ function Row({ a, me, client, onOpen }) {
 }
 
 export default function Feed({ client, go, pending, clearPending }) {
-  const [seg, setSeg] = useState(pending ? 'msg' : 'feed');
+  const [seg, setSeg] = useState(pending ? 'msg' : 'sessions');
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const [who, setWho] = useState('all');
   const [open, setOpen] = useState(null);
-  useEffect(() => { client?.feed(60).then((r) => { setData(r); setErr(''); }).catch((e) => setErr(e.message)); }, [client]);
+  useEffect(() => {
+    client?.feed(60).then((r) => { setData({ ...r, activities: (r.activities || []).map((a) => ({ ...a, avatar: r.avatars?.[a.userId] || a.avatar || null })) }); setErr(''); }).catch((e) => setErr(e.message));
+  }, [client]);
   const me = data?.me?.id;
 
   const people = useMemo(() => {
@@ -71,7 +74,7 @@ export default function Feed({ client, go, pending, clearPending }) {
   }, [data, who]);
 
   const kudo = async (a) => {
-    const flip = (x) => (x.key === a.key && x.userId === a.userId ? { ...x, kudoed: !x.kudoed, lumioKudos: x.kudoed ? (x.lumioKudos || []).filter((n) => n !== 'Toi') : [...(x.lumioKudos || []), 'Toi'] } : x);
+    const flip = (x) => (x.key === a.key && x.userId === a.userId ? { ...x, kudoed: !x.kudoed, lumioKudos: x.kudoed ? (x.lumioKudos || []).slice(0, -1) : [...(x.lumioKudos || []), 'Toi'] } : x);
     setData((d) => ({ ...d, activities: d.activities.map(flip) }));
     setOpen((o) => (o ? flip(o) : o));
     try { await client.kudos(a.key); } catch (e) { setErr(e.message); }
@@ -79,12 +82,15 @@ export default function Feed({ client, go, pending, clearPending }) {
 
   return (
     <div className="page">
-      <div className="page-head"><div><h1>Toutes les activités</h1></div></div>
+      <div className="page-head"><div><h1>Communauté</h1></div></div>
       <div className="seg">
+        <button className={seg === 'sessions' ? 'on' : ''} onClick={() => setSeg('sessions')}>Séances</button>
         <button className={seg === 'feed' ? 'on' : ''} onClick={() => setSeg('feed')}>Activités</button>
         <button className={seg === 'msg' ? 'on' : ''} onClick={() => setSeg('msg')}>Messages</button>
       </div>
-      {seg === 'msg' ? (
+      {seg === 'sessions' ? (
+        <CommunitySessions client={client} go={go} />
+      ) : seg === 'msg' ? (
         <Team client={client} connected={!!client} go={go} pending={pending} clearPending={clearPending} embedded />
       ) : (
         <>

@@ -1,3 +1,4 @@
+import CorosLogo from './CorosLogo.jsx';
 import { useEffect, useRef, useState } from 'react';
 import SessionCard, { RestCard } from './SessionCard.jsx';
 import { Hero } from './Home.jsx';
@@ -36,7 +37,7 @@ export default function Planning({ state, onOpen, onMove, onExportWeek, onProgra
       <Hero title={bloc?.label || 'Planning'} sub={goal ? `${weeksLeft} semaine${weeksLeft > 1 ? 's' : ''} avant ${goal.name}` : 'Entraînement libre'}>
         <div className="hero-actions">
           <button className="pill-btn" onClick={onProgram}><Icon name="list" size={16} /> Programme</button>
-          {corosOn && <button className="pill-btn coros" onClick={() => onExportWeek(wk)} aria-label="Envoyer la semaine à COROS"><Icon name="watch" size={16} /> COROS</button>}
+          {corosOn && <button className="pill-btn coros" onClick={() => onExportWeek(wk)} aria-label="Envoyer la semaine à COROS"><CorosLogo size={18} /> Semaine</button>}
         </div>
       </Hero>
       <div className="week-tabs" ref={tabs}>

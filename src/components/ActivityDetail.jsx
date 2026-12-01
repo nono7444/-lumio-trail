@@ -1,3 +1,4 @@
+import CorosLogo from './CorosLogo.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import Avatar from './Avatar.jsx';
 import MapView from './MapView.jsx';
@@ -70,7 +71,7 @@ export default function ActivityDetail({ a, client, me, onClose, onKudo }) {
       <div className="ad-panel">
         <div className="ad-grab" />
         <div className="row-between">
-          <span className="ad-src">{a.source === 'coros' ? 'COROS' : 'STRAVA'}</span>
+          <span className="ad-src">{a.source === 'coros' ? <><CorosLogo size={14} /> COROS</> : 'STRAVA'}</span>
         </div>
         <div className="row-between ad-hero">
           <div><div className="ad-dist">{a.distanceKm ? a.distanceKm.toFixed(2) : '–'}<small> km</small></div><span className="muted">Dist.</span></div>
