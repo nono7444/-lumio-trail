@@ -5,18 +5,18 @@ import { mixedCircuit, strengthOf } from './strength.js';
 // ——— Échauffements (durées en secondes, animation 3D existante) ———
 const W = {
   sautille: { nom: 'Sautillements sur place', anim: 'cordeFake', sec: 60, cue: 'Corde à sauter imaginaire, sur l’avant du pied, souple.' },
-  chevilles: { nom: 'Mobilité des chevilles', anim: 'chevilles', sec: 40, cue: 'Genou vers l’avant au-dessus des orteils, talon au sol. Alterne.' },
-  tibias: { nom: 'Pointes de pieds / talons', anim: 'tibias', sec: 30, cue: 'Monte sur les pointes puis bascule sur les talons, sans à-coups.' },
+  chevilles: { nom: 'Mobilité des chevilles', anim: 'chevilles', sec: 40, cue: 'Face au mur, pousse le genou vers le mur sans décoller le talon. Alterne les jambes.' },
+  tibias: { nom: 'Relevés de pointes', anim: 'tibias', sec: 30, cue: 'Dos au mur, relève les pointes de pieds vers les tibias, puis repose-les doucement.' },
   charniere: { nom: 'Charnière de hanche à vide', anim: 'hinge', sec: 40, cue: 'Fesses en arrière, dos plat, remonte en serrant les fessiers.' },
   halo: { nom: 'Halo kettlebell légère', anim: 'halo', sec: 40, cue: 'Tourne la KB autour de la tête, gainage serré. Change de sens à mi-temps.' },
-  squatVide: { nom: 'Squats à vide', anim: 'goblet', sec: 40, cue: 'Descente contrôlée, genoux dans l’axe des pieds, 10-12 répétitions.' },
-  fentes: { nom: 'Fentes alternées à vide', anim: 'fente', sec: 40, cue: 'Grand pas, genou arrière qui frôle le sol, buste droit.' },
+  squatVide: { nom: 'Squats à vide', anim: 'squatAir', sec: 40, cue: 'Descente contrôlée, genoux dans l’axe des pieds, 10-12 répétitions.' },
+  fentes: { nom: 'Fentes arrière à vide', anim: 'fenteAir', sec: 40, cue: 'Grand pas en arrière, genou arrière qui frôle le sol, buste droit. Alterne les jambes.' },
   deadbug: { nom: 'Dead bug lent', anim: 'deadbug', sec: 40, cue: 'Bas du dos collé au sol, bras et jambe opposés s’allongent.' },
-  pont: { nom: 'Pont fessier', anim: 'pont', sec: 30, cue: 'Monte le bassin en serrant les fessiers, 2 s en haut.' },
+  pont: { nom: 'Pont fessier', anim: 'pontSol', sec: 30, cue: 'Monte le bassin en serrant les fessiers, 2 s en haut.' },
   planche: { nom: 'Planche facile', anim: 'planche', sec: 25, cue: 'Sur les genoux si besoin : on réveille la sangle abdominale.' },
-  sautsDoux: { nom: '3 × 3 petits sauts progressifs', anim: 'squatJump', sec: 40, cue: 'De plus en plus haut, réception silencieuse. Prépare tendons et genoux.' },
+  sautsDoux: { nom: '3 × 3 petits sauts progressifs', anim: 'cmj', sec: 40, cue: 'De plus en plus haut, réception silencieuse. Prépare tendons et genoux.' },
   burpeeStep: { nom: 'Burpees sans saut', anim: 'burpeeStep', sec: 40, cue: 'Pieds en arrière un par un, rythme tranquille : ça monte le cardio.' },
-  unipodal: { nom: 'Équilibre sur un pied', anim: 'unipodal', sec: 30, cue: '15 s par jambe, regard fixe.' },
+  unipodal: { nom: 'Équilibre sur un pied', anim: 'uniBras', sec: 30, cue: '15 s par jambe, regard fixe.' },
 };
 
 export function warmupFor(s, profile) {
@@ -90,6 +90,7 @@ export function buildWorkout(s, state) {
           steps.push({
             kind: 'work', exId: x.id, nom: (ex.anims || []).find(([a]) => a === bAnim)?.[1] || ex.nom, anim: bAnim, dose,
             sec: b.sec || null, reps: b.reps, dist: b.dist, what: b.what, block: b.label,
+            phases: ex.phases?.[level] && b.sec && ex.phases[level].reduce((n, p) => n + p[0], 0) === b.sec ? ex.phases[level] : null,
             info: `${b.label ? `${b.label} · ` : ''}Série ${i}/${b.sets}${side ? ` · ${side}` : ''}`,
             cue: ex.consignes?.[(i - 1) % (ex.consignes?.length || 1)] || '',
           });

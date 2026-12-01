@@ -4,6 +4,8 @@
 import { mergePose } from './engine.js';
 
 const ST = { hip: [0, 91], torso: 0, fN: [4, 5], fF: [-4, 5], hN: [4, -55, 's'], hF: [0, -55, 's'] };
+// Debout sur la jambe visible, genou de l'autre jambe levé (cuisse horizontale), bras le long du corps
+const UNI = { hip: [0, 91], torso: 0, fN: [2, 5], fF: [40, 50], faF: 0, kF: 1, hN: [4, -55, 's'], hF: [0, -55, 's'] };
 const LYING = { hip: [0, 10], torso: -90, fN: [32, 5], fF: [30, 5], faN: -10, hN: [-4, 5], hF: [-8, 5] };
 
 const make = (base, cycle, keys, extra = {}) => ({
@@ -79,7 +81,7 @@ export const ANIMS = {
     { view: [-15, 92] }
   ),
   rdl1: make(
-    { ...ST, kb: { at: 'hN', dy: -12 }, hN: [6, -55, 's'], fF: [-6, 12], faF: -30 },
+    { ...ST, kb: { at: 'hF', dy: -12 }, hN: [6, -55, 's'], fF: [-6, 12], faF: -30 },
     4,
     [[0, {}], [0.12, {}], [0.33, { hip: [-6, 89], torso: 40, fF: [-63, 22], faF: -60, hN: [2, -55, 's'] }], [0.55, { hip: [-12, 86], torso: 80, fF: [-98, 98], faF: -80, hN: [0, -55, 's'], hF: [-2, -55, 's'] }], [0.65, { hip: [-12, 86], torso: 80, fF: [-98, 98], faF: -80, hN: [0, -55, 's'], hF: [-2, -55, 's'] }]],
     { view: [-15, 92], stance: 11, flare: 2 }
@@ -254,22 +256,49 @@ export const ANIMS = {
   ),
 
   // ---------- Lumio Trail : fiches du livre ----------
+  // Équilibre sur un pied : genou levé, cuisse à l'horizontale. Une animation par phase (le lecteur suit le chrono)
+  // et une boucle complète pour la fiche.
   unipodal: make(
-    { ...ST, fF: [30, 48], faF: 10, kF: 1 },
-    6,
-    [[0, {}], [0.2, { hN: [52, -4, 's'], hF: [50, -4, 's'] }], [0.45, { hN: [52, -4, 's'], hF: [50, -4, 's'] }], [0.6, { hN: [14, 44, 's'], hF: [12, 44, 's'], torso: -6 }], [0.85, { hN: [14, 44, 's'], hF: [12, 44, 's'], torso: -6 }]],
-    { stance: 9, flare: 3, view: [10, 100] }
+    { ...UNI },
+    13,
+    [
+      [0, {}], [0.12, {}],
+      [0.18, { hN: [56, -2, 's'], hF: [54, -2, 's'] }], [0.3, { hN: [56, -2, 's'], hF: [54, -2, 's'] }],
+      [0.37, { hN: [56, -2, 's'], hF: [54, -2, 's'], yaw: 38 }], [0.45, { hN: [56, -2, 's'], hF: [54, -2, 's'], yaw: 38 }],
+      [0.53, { hN: [56, -2, 's'], hF: [54, -2, 's'], yaw: -38 }], [0.61, { hN: [56, -2, 's'], hF: [54, -2, 's'], yaw: -38 }],
+      [0.68, { hN: [8, 62, 's'], hF: [6, 62, 's'], torso: -7 }], [0.79, { hN: [8, 62, 's'], hF: [6, 62, 's'], torso: -7 }],
+      [0.84, { fF: [16, 30] }], [0.88, { fF: [40, 50] }], [0.92, { fF: [16, 30] }], [0.96, {}],
+    ],
+    { stance: 9, flare: 3, view: [10, 100], zoom: 0.92 }
   ),
+  uniBras: make({ ...UNI }, 3, [[0, {}], [0.5, { hip: [1, 91], torso: 1 }]], { stance: 9, flare: 3, view: [10, 100], zoom: 0.92 }),
+  uniDevant: make({ ...UNI, hN: [56, -2, 's'], hF: [54, -2, 's'] }, 3, [[0, {}], [0.5, { hip: [1, 91], hN: [56, 0, 's'], hF: [54, 0, 's'] }]], { stance: 9, flare: 3, view: [10, 100], zoom: 0.92 }),
+  uniRotD: make({ ...UNI, hN: [56, -2, 's'], hF: [54, -2, 's'] }, 4, [[0, { yaw: 0 }], [0.3, { yaw: 40 }], [0.8, { yaw: 40 }]], { stance: 9, flare: 3, view: [10, 100], zoom: 0.92 }),
+  uniRotG: make({ ...UNI, hN: [56, -2, 's'], hF: [54, -2, 's'] }, 4, [[0, { yaw: 0 }], [0.3, { yaw: -40 }], [0.8, { yaw: -40 }]], { stance: 9, flare: 3, view: [10, 100], zoom: 0.92 }),
+  uniHaut: make({ ...UNI, hN: [8, 62, 's'], hF: [6, 62, 's'], torso: -7 }, 3, [[0, {}], [0.5, { torso: -8, hip: [1, 91] }]], { stance: 9, flare: 3, view: [10, 104], zoom: 0.86 }),
+  uniBattements: make({ ...UNI }, 1.4, [[0, {}], [0.5, { fF: [12, 28], faF: -10 }]], { stance: 9, flare: 3, view: [10, 100], zoom: 0.92 }),
   planche: make(
     { hip: [0, 31], torso: 90, fN: [-86, 9], fF: [-86, 9], faN: -60, faF: -60, hN: [82, 4], hF: [80, 4], eN: -1, eF: -1 },
     4,
-    [[0, {}], [0.5, { hip: [0, 33] }]],
+    [
+      [0, { hip: [0, 42], torso: 72, hN: [52, 3], hF: [50, 3], eN: 1, eF: 1 }],
+      [0.32, { hip: [0, 42], torso: 72, hN: [52, 3], hF: [50, 3], eN: 1, eF: 1 }],
+      [0.48, {}],
+      [0.86, { hip: [0, 32] }],
+    ],
     { view: [-15, 60], stance: 12, flare: 1 }
   ),
   squatJump: make(
     { ...ST, hN: [6, -50, 's'], hF: [4, -50, 's'], fN: [6, 5], fF: [-2, 5] },
-    2.4,
-    [[0, {}], [0.25, { hip: [-16, 52], torso: 32, hN: [-24, -40, 's'], hF: [-26, -40, 's'] }], [0.35, { hip: [-16, 52], torso: 32, hN: [-24, -40, 's'], hF: [-26, -40, 's'] }], [0.5, { hip: [0, 118], torso: -2, fN: [8, 30], fF: [0, 30], hN: [10, 58, 's'], hF: [8, 58, 's'] }], [0.65, { hip: [-10, 70], torso: 18 }], [0.8, {}]],
+    4.4,
+    [
+      [0, {}],
+      [0.16, { hip: [-16, 52], torso: 32, hN: [-22, -36, 's'], hF: [-24, -36, 's'] }],
+      [0.6, { hip: [-16, 52], torso: 32, hN: [-22, -36, 's'], hF: [-24, -36, 's'] }],
+      [0.68, { hip: [0, 118], torso: -2, fN: [8, 30], fF: [0, 30], faN: -30, hN: [10, 58, 's'], hF: [8, 58, 's'] }],
+      [0.76, { hip: [-8, 76], torso: 16, hN: [14, -28, 's'], hF: [12, -28, 's'] }],
+      [0.92, {}],
+    ],
     { stance: 18, flare: 5, view: [0, 104], zoom: 0.82 }
   ),
   // CMJ : descente rapide sans pause (bras en arrière) puis extension explosive, bras vers le haut
@@ -332,3 +361,10 @@ export const ANIMS = {
     { view: [0, 60] }
   ),
 };
+
+// Variantes sans kettlebell (échauffement, fiches du livre au poids du corps)
+const noKb = (a, handsOver = {}) => ({ ...a, keys: a.keys.map((k) => { const { kb, ...p } = k.pose; return { t: k.t, pose: { ...p, ...handsOver } }; }) });
+ANIMS.squatAir = noKb(ANIMS.goblet, { hN: [44, -4, 's'], hF: [42, -4, 's'] });
+ANIMS.fenteAir = noKb(ANIMS.fente, { hN: [6, -40, 's'], hF: [4, -40, 's'] });
+ANIMS.stepUpKB = { ...ANIMS.stepUp, keys: ANIMS.stepUp.keys.map((k) => ({ t: k.t, pose: { ...k.pose, kb: { at: 'hN', dy: -12 } } })) };
+ANIMS.pontSol = noKb(ANIMS.pont, { hN: [-26, 4], hF: [-28, 4] });

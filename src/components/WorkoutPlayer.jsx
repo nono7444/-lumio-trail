@@ -84,6 +84,23 @@ export default function WorkoutPlayer({ s, state, onClose, onFinish }) {
     if (left === 0) { beep(1320, 350); go(i + 1); }
   }, [left]);
 
+  // Exercice en plusieurs phases (ex. équilibre sur un pied) : la vidéo et la consigne suivent le chrono
+  let phase = null;
+  if (step.phases && timed) {
+    let acc = 0;
+    const el = step.sec - left;
+    for (let k = 0; k < step.phases.length; k++) {
+      const [d, anim, label] = step.phases[k];
+      if (el < acc + d || k === step.phases.length - 1) { phase = { k, anim, label, left: acc + d - el, n: step.phases.length }; break; }
+      acc += d;
+    }
+  }
+  const prevPhase = useRef(null);
+  useEffect(() => {
+    if (phase && prevPhase.current !== null && prevPhase.current !== phase.k) beep(660, 160);
+    prevPhase.current = phase ? phase.k : null;
+  }, [phase?.k, i]);
+
   const next = steps.slice(i + 1).find((x) => x.kind === 'work' || x.kind === 'warm');
   const progress = (i + (timed && step.sec ? 1 - left / step.sec : 0)) / steps.length;
   const remainingMin = workoutMinutes(steps.slice(i + 1));
@@ -120,7 +137,7 @@ export default function WorkoutPlayer({ s, state, onClose, onFinish }) {
 
   return (
     <div className={`player k-${step.kind}`}>
-      <div className="pl-video"><ExerciseAnim id={step.anim} /></div>
+      <div className="pl-video"><ExerciseAnim id={phase?.anim || step.anim} /></div>
       <div className="pl-shade" />
       <div className="pl-top">
         <button className="round" onClick={onClose} aria-label="Quitter"><Icon name="close" size={20} /></button>
@@ -146,7 +163,13 @@ export default function WorkoutPlayer({ s, state, onClose, onFinish }) {
           <div className={`pl-big ${timed && left <= 3 ? 'hot' : ''}`}>{timed ? fmt(left) : fmt(up)}</div>
         )}
         {step.kind === 'work' && !timed && <p className="pl-sub">À ton rythme · {fmt(up)}</p>}
-        {step.cue && step.kind !== 'rest' && <p className="pl-cue">{step.cue}</p>}
+        {phase ? (
+          <div className="pl-phase">
+            <div className="pl-dots">{step.phases.map((p, k) => <i key={k} className={k < phase.k ? 'done' : k === phase.k ? 'on' : ''} />)}</div>
+            <b>{phase.label}</b>
+            <span className="muted small">encore {Math.ceil(phase.left)} s{phase.k < phase.n - 1 ? ` · puis : ${step.phases[phase.k + 1][2].toLowerCase()}` : ''}</span>
+          </div>
+        ) : step.cue && step.kind !== 'rest' && <p className="pl-cue">{step.cue}</p>}
         {step.kind === 'rest' && next && <p className="pl-cue">Ensuite : <b>{next.nom}</b>{next.info ? ` · ${next.info}` : ''}</p>}
 
         <div className="pl-ctrl">

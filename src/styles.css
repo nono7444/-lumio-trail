@@ -707,3 +707,9 @@ body.is-dragging, body.is-dragging * { -webkit-user-select: none !important; use
 .ex-duo { display: flex; flex-direction: column; gap: 10px; }
 .ex-duo > div { position: relative; }
 .ex-duo-l { position: absolute; left: 26px; bottom: 12px; font-size: 13px; font-weight: 700; background: rgba(0,0,0,.55); padding: 4px 10px; border-radius: 99px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.pl-phase { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 8px; min-height: 64px; }
+.pl-phase b { font-size: 20px; color: var(--mint); }
+.pl-dots { display: flex; gap: 6px; margin-bottom: 2px; }
+.pl-dots i { width: 18px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.2); }
+.pl-dots i.done { background: rgba(52,226,166,.5); }
+.pl-dots i.on { background: var(--mint); width: 28px; }

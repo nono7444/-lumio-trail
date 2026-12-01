@@ -45,6 +45,14 @@ for (const [id, anim] of Object.entries(ANIMS)) {
       elbowL: p3(s.armF.elbow, ezF), handL: p3(s.armF.hand, hzF),
       faceDir: +(pose.torso + (pose.headTilt || 0)).toFixed(2),
     };
+    if (pose.yaw) {
+      const a = (pose.yaw * Math.PI) / 180;
+      const c = fr.chest;
+      const rot = (p) => { const dx = p[0] - c[0]; const dz = p[2] - c[2]; return [+(c[0] + dx * Math.cos(a) - dz * Math.sin(a)).toFixed(2), p[1], +(c[2] + dx * Math.sin(a) + dz * Math.cos(a)).toFixed(2)]; };
+      for (const k of ['shR', 'shL', 'elbowR', 'elbowL', 'handR', 'handL', 'neck', 'head']) fr[k] = rot(fr[k]);
+      fr.faceVec = [+Math.cos(a).toFixed(3), 0, +Math.sin(a).toFixed(3)];
+      fr.headUp = [0, 1, 0];
+    }
     if (s.kb) {
       const z = kbAt === 'hN' ? hzN : kbAt === 'hF' ? hzF : kbAt === 'floor' ? (pose.kb.z ?? 0) : (hzN + hzF) / 2;
       fr.kb = p3(s.kb.c, z);
