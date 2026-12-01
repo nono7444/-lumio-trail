@@ -1,0 +1,107 @@
+// Séance de renfo guidée : échauffement adapté au contenu, puis chaque série avec chrono et repos.
+import { EXERCISES } from '../data/exercises.js';
+import { mixedCircuit, strengthOf } from './strength.js';
+
+// ——— Échauffements (durées en secondes, animation 3D existante) ———
+const W = {
+  sautille: { nom: 'Sautillements sur place', anim: 'cordeFake', sec: 60, cue: 'Corde à sauter imaginaire, sur l’avant du pied, souple.' },
+  chevilles: { nom: 'Mobilité des chevilles', anim: 'chevilles', sec: 40, cue: 'Genou vers l’avant au-dessus des orteils, talon au sol. Alterne.' },
+  tibias: { nom: 'Pointes de pieds / talons', anim: 'tibias', sec: 30, cue: 'Monte sur les pointes puis bascule sur les talons, sans à-coups.' },
+  charniere: { nom: 'Charnière de hanche à vide', anim: 'hinge', sec: 40, cue: 'Fesses en arrière, dos plat, remonte en serrant les fessiers.' },
+  halo: { nom: 'Halo kettlebell légère', anim: 'halo', sec: 40, cue: 'Tourne la KB autour de la tête, gainage serré. Change de sens à mi-temps.' },
+  squatVide: { nom: 'Squats à vide', anim: 'goblet', sec: 40, cue: 'Descente contrôlée, genoux dans l’axe des pieds, 10-12 répétitions.' },
+  fentes: { nom: 'Fentes alternées à vide', anim: 'fente', sec: 40, cue: 'Grand pas, genou arrière qui frôle le sol, buste droit.' },
+  deadbug: { nom: 'Dead bug lent', anim: 'deadbug', sec: 40, cue: 'Bas du dos collé au sol, bras et jambe opposés s’allongent.' },
+  pont: { nom: 'Pont fessier', anim: 'pont', sec: 30, cue: 'Monte le bassin en serrant les fessiers, 2 s en haut.' },
+  planche: { nom: 'Planche facile', anim: 'planche', sec: 25, cue: 'Sur les genoux si besoin : on réveille la sangle abdominale.' },
+  sautsDoux: { nom: '3 × 3 petits sauts progressifs', anim: 'squatJump', sec: 40, cue: 'De plus en plus haut, réception silencieuse. Prépare tendons et genoux.' },
+  burpeeStep: { nom: 'Burpees sans saut', anim: 'burpeeStep', sec: 40, cue: 'Pieds en arrière un par un, rythme tranquille : ça monte le cardio.' },
+  unipodal: { nom: 'Équilibre sur un pied', anim: 'unipodal', sec: 30, cue: '15 s par jambe, regard fixe.' },
+};
+
+export function warmupFor(s, profile) {
+  const ids = [...(s.fiches || []), ...(s.force || [])];
+  const explosive = ids.some((x) => ['R4', 'R5', 'R6'].includes(x));
+  const force = (s.force || []).length > 0;
+  const kb = Number(profile?.kb) > 0;
+  const gainage = ids.some((x) => ['R2', 'R3'].includes(x));
+  const steps = [W.sautille, W.chevilles];
+  if (s.adapted) return [W.chevilles, W.tibias, W.pont, W.deadbug].map((x) => ({ ...x, sec: 40 }));
+  if (force) steps.push(W.charniere, kb ? W.halo : W.fentes, W.squatVide);
+  if (gainage) steps.push(W.deadbug, W.pont);
+  else if (!force) steps.push(W.pont, W.planche);
+  if (ids.includes('R1')) steps.push(W.unipodal);
+  if (explosive) steps.push(W.burpeeStep, W.tibias, W.sautsDoux);
+  else steps.push(W.burpeeStep);
+  return steps;
+}
+export const warmupMinutes = (list) => Math.round(list.reduce((n, x) => n + x.sec, 0) / 60);
+
+// ——— Lecture du dosage (« 3 × 40 s par jambe », « 4 × 8 par jambe, KB lourde », « 2 × 4 min ») ———
+function secOf(txt) {
+  const m = txt.match(/(\d+)\s*min(?:\s*(\d+))?/);
+  if (m) return Number(m[1]) * 60 + (Number(m[2]) || 0);
+  const s = txt.match(/(\d+)\s*s\b/);
+  return s ? Number(s[1]) : null;
+}
+export function parseDose(dose) {
+  const parts = String(dose || '').split(/\s*\+\s*|,\s*(?=[^,]*\d+\s*[×x])/).map((x) => x.trim()).filter(Boolean);
+  const blocks = [];
+  for (const p of parts) {
+    const m = p.match(/^(?:([A-Za-zÀ-ÿ' ]+?)\s+)?(\d+)\s*[×x]\s*(.+)$/);
+    const lone = p.match(/^(\d+)\s*min(?:\s*(\d+))?/);
+    if (!m && !lone) { if (blocks.length) blocks[blocks.length - 1].note = p; continue; }
+    const sets = m ? Number(m[2]) : 1;
+    const rest = m ? m[3] : p;
+    const label = m?.[1] ? m[1].trim() : null;
+    const head = rest.match(/^(\d+)\s*(min(?:\s*\d+)?|s\b|m\b)?/);
+    let sec = null, reps = null, dist = null;
+    if (head?.[2]?.startsWith('min') || head?.[2] === 's') sec = secOf(rest);
+    else if (head?.[2] === 'm') dist = Number(head[1]);
+    else if (head) reps = Number(head[1]);
+    blocks.push({ label: label ? label.charAt(0).toUpperCase() + label.slice(1) : null, sets: Math.min(8, sets), sec, reps, dist, perSide: /par (jambe|côté|bras)|une jambe/.test(rest) || /^latérale/i.test(label || ''), raw: p, what: rest.replace(/^\d+(\s*min(\s*\d+)?|\s*s\b|\s*m\b)?\s*/, '').trim() });
+  }
+  return blocks.length ? blocks : [{ sets: 1, sec: null, reps: null, raw: dose }];
+}
+
+const REST = { livre: 30, kb: 75, force: 60 };
+const EXPLO = ['R4', 'R5', 'R6'];
+
+// Liste des étapes jouées par le lecteur
+export function buildWorkout(s, state) {
+  const st = strengthOf(state, s);
+  const level = st.level;
+  const steps = [];
+  const warm = warmupFor(s, state.profile);
+  warm.forEach((w, i) => steps.push({ kind: 'warm', nom: w.nom, anim: w.anim, sec: w.sec, cue: w.cue, info: `${i + 1}/${warm.length}` }));
+  const circuit = mixedCircuit(s, state.profile, level);
+  circuit.forEach((x, k) => {
+    const ex = EXERCISES[x.id];
+    if (!ex) return;
+    const dose = ex.levels ? ex.levels[level] : ex.dose;
+    const rest = EXPLO.includes(x.id) ? 60 : REST[x.src] || 45;
+    const blocks = parseDose(dose);
+    steps.push({ kind: 'prep', nom: ex.nom, anim: ex.anim, sec: k === 0 ? 15 : 0, dose, info: `Exercice ${k + 1}/${circuit.length}`, cue: ex.consignes?.[0] || ex.but || '' });
+    blocks.forEach((b) => {
+      const sides = b.perSide ? [/côté/.test(b.raw) ? 'Côté gauche' : 'Jambe gauche', /côté/.test(b.raw) ? 'Côté droit' : 'Jambe droite'] : [null];
+      for (let i = 1; i <= b.sets; i++) {
+        sides.forEach((side, j) => {
+          steps.push({
+            kind: 'work', exId: x.id, nom: ex.nom, anim: ex.anim, dose,
+            sec: b.sec || null, reps: b.reps, dist: b.dist, what: b.what, block: b.label,
+            info: `${b.label ? `${b.label} · ` : ''}Série ${i}/${b.sets}${side ? ` · ${side}` : ''}`,
+            cue: ex.consignes?.[(i - 1) % (ex.consignes?.length || 1)] || '',
+          });
+          if (side && j === 0 && b.sec) steps.push({ kind: 'switch', nom: 'Change de côté', anim: ex.anim, sec: 5, info: sides[1] });
+        });
+        if (i < b.sets) steps.push({ kind: 'rest', nom: 'Récupération', anim: ex.anim, sec: rest, info: `Prochaine série : ${ex.nom}` });
+      }
+    });
+    const next = circuit[k + 1] && EXERCISES[circuit[k + 1].id];
+    if (next) steps.push({ kind: 'rest', nom: 'Récupération', anim: next.anim, sec: 60, info: `Ensuite : ${next.nom}`, next: next.nom });
+  });
+  steps.forEach((x, i) => { x.i = i; });
+  return steps.filter((x) => !(x.kind === 'prep' && !x.sec)).map((x, i) => ({ ...x, i }));
+}
+
+export const workoutMinutes = (steps) => Math.round(steps.reduce((n, x) => n + (x.sec || (x.reps ? x.reps * 4 : 40)), 0) / 60);

@@ -1,0 +1,126 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from './ui.jsx';
+import ExerciseAnim from './ExerciseAnim.jsx';
+import { buildWorkout, workoutMinutes } from '../lib/workout.js';
+
+// Bips (Web Audio) : petit bip à 3-2-1, bip long à la fin
+let ctx = null;
+function beep(freq = 880, ms = 120, vol = 0.18) {
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.frequency.value = freq;
+    g.gain.value = vol;
+    o.connect(g); g.connect(ctx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + ms / 1000);
+    o.stop(ctx.currentTime + ms / 1000 + 0.02);
+  } catch { /* pas de son */ }
+}
+const fmt = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, Math.ceil(s) % 60)).padStart(2, '0')}`;
+const KIND = { warm: 'Échauffement', prep: 'Prépare-toi', work: 'Effort', rest: 'Récup', switch: 'Change de côté' };
+
+export default function WorkoutPlayer({ s, state, onClose, onFinish }) {
+  const steps = useMemo(() => buildWorkout(s, state), [s, state]);
+  const [i, setI] = useState(0);
+  const [left, setLeft] = useState(steps[0]?.sec || 0);
+  const [up, setUp] = useState(0); // chrono montant pour les séries en répétitions
+  const [paused, setPaused] = useState(false);
+  const [total, setTotal] = useState(0);
+  const [done, setDone] = useState(false);
+  const wake = useRef(null);
+  const step = steps[i];
+  const timed = !!step?.sec;
+
+  // Écran allumé pendant la séance (si le système le permet)
+  useEffect(() => {
+    navigator.wakeLock?.request('screen').then((w) => { wake.current = w; }).catch(() => {});
+    return () => { wake.current?.release?.().catch?.(() => {}); };
+  }, []);
+
+  const go = (n) => {
+    if (n >= steps.length) { setDone(true); beep(660, 500); return; }
+    const k = Math.max(0, n);
+    setI(k);
+    setLeft(steps[k].sec || 0);
+    setUp(0);
+  };
+
+  useEffect(() => {
+    if (paused || done) return undefined;
+    const t = setInterval(() => {
+      setTotal((x) => x + 1);
+      if (timed) {
+        setLeft((x) => Math.max(0, x - 1));
+      } else setUp((x) => x + 1);
+    }, 1000);
+    return () => clearInterval(t);
+  }, [i, paused, done, timed]);
+
+  useEffect(() => {
+    if (!timed || paused || done) return;
+    if (left > 0 && left <= 3) beep(left === 1 ? 990 : 880);
+    if (left === 0) { beep(1320, 350); go(i + 1); }
+  }, [left]);
+
+  const next = steps.slice(i + 1).find((x) => x.kind === 'work' || x.kind === 'warm');
+  const progress = (i + (timed && step.sec ? 1 - left / step.sec : 0)) / steps.length;
+  const remainingMin = workoutMinutes(steps.slice(i + 1));
+
+  if (done) {
+    return (
+      <div className="player done">
+        <div className="pl-end">
+          <div className="pl-trophy"><Icon name="check" size={46} /></div>
+          <h1>Séance terminée !</h1>
+          <p className="muted">{fmt(total)} d’effort · {steps.filter((x) => x.kind === 'work').length} séries</p>
+          <button className="btn primary big" onClick={onFinish}>Noter mon ressenti</button>
+          <button className="btn ghost" onClick={onClose}>Fermer</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`player k-${step.kind}`}>
+      <div className="pl-video"><ExerciseAnim id={step.anim} /></div>
+      <div className="pl-shade" />
+      <div className="pl-top">
+        <button className="round" onClick={onClose} aria-label="Quitter"><Icon name="close" size={20} /></button>
+        <div className="pl-prog"><i style={{ width: `${Math.min(100, progress * 100)}%` }} /></div>
+        <span className="pl-total">{fmt(total)}</span>
+      </div>
+
+      <div className="pl-bottom">
+        <span className="pl-kind">{KIND[step.kind]}{step.info ? ` · ${step.info}` : ''}</span>
+        <h2>{step.nom}</h2>
+        {step.kind === 'work' && (step.reps || step.dist) ? (
+          <div className="pl-big">{step.reps ? `${step.reps}` : `${step.dist} m`}<small>{step.reps ? ' répétitions' : ''}</small></div>
+        ) : (
+          <div className={`pl-big ${timed && left <= 3 ? 'hot' : ''}`}>{timed ? fmt(left) : fmt(up)}</div>
+        )}
+        {step.kind === 'work' && !timed && <p className="pl-sub">À ton rythme · {fmt(up)}</p>}
+        {step.cue && step.kind !== 'rest' && <p className="pl-cue">{step.cue}</p>}
+        {step.kind === 'rest' && next && <p className="pl-cue">Ensuite : <b>{next.nom}</b>{next.info ? ` · ${next.info}` : ''}</p>}
+
+        <div className="pl-ctrl">
+          <button className="round" onClick={() => go(i - 1)} aria-label="Précédent" disabled={i === 0}><Icon name="back" size={22} /></button>
+          {timed ? (
+            <button className="pl-main" onClick={() => setPaused(!paused)} aria-label={paused ? 'Reprendre' : 'Pause'}>
+              {paused ? <Icon name="play" size={30} /> : <span className="pl-pause"><i /><i /></span>}
+            </button>
+          ) : (
+            <button className="pl-main ok" onClick={() => { beep(1320, 200); go(i + 1); }}>
+              <Icon name="check" size={28} /><small>Série faite</small>
+            </button>
+          )}
+          <button className="round" onClick={() => go(i + 1)} aria-label="Suivant"><Icon name="next" size={22} /></button>
+        </div>
+        {step.kind === 'rest' && <button className="link small pl-skip" onClick={() => setLeft((x) => x + 15)}>+15 s de récup</button>}
+        <p className="pl-left muted small">Étape {i + 1}/{steps.length} · encore ~{remainingMin} min</p>
+      </div>
+    </div>
+  );
+}

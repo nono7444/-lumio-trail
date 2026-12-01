@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import ExerciseAnim from './ExerciseAnim.jsx';
 import Analysis, { AnalysisCard } from './Analysis.jsx';
 import WorkoutChart from './WorkoutChart.jsx';
@@ -9,6 +9,8 @@ import { EXERCISES, MOBILITE_SESSION, STRENGTH_LEVELS } from '../data/exercises.
 import { analysisTargets, explain } from '../lib/explain.js';
 import { mixedCircuit, strengthOf } from '../lib/strength.js';
 import CorosLogo from './CorosLogo.jsx';
+import WorkoutPlayer from './WorkoutPlayer.jsx';
+import { buildWorkout, warmupFor, warmupMinutes, workoutMinutes } from '../lib/workout.js';
 import { parse, today } from '../lib/plan.js';
 
 export function ExerciseRow({ id, onOpen, level, tag, n }) {
@@ -52,6 +54,11 @@ export default function SessionSheet({ s, state, client, corosOn, onClose, onSav
   const st = strengthOf(state);
   const isRenfo = s.code === 'M' || s.code === 'R';
   const circuit = mixedCircuit(s, state.profile, st.level);
+  const [play, setPlay] = useState(false);
+  const formRef = useRef(null);
+  useEffect(() => { if (mode === 'done') setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); }, [mode]);
+  const warm = isRenfo && circuit.length ? warmupFor(s, state.profile) : [];
+  const totalMin = warm.length ? workoutMinutes(buildWorkout(s, state)) : 0;
 
   return (
     <Sheet open onClose={onClose} title={parse(s.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} full>
@@ -106,6 +113,23 @@ export default function SessionSheet({ s, state, client, corosOn, onClose, onSav
 
       {s.ficheLiee && (<><div className="section-title">Fiche du livre</div><ExerciseRow id={s.ficheLiee} onOpen={onExercise} /></>)}
 
+      {play && <WorkoutPlayer s={s} state={state} onClose={() => setPlay(false)} onFinish={() => { setPlay(false); setMode('done'); }} />}
+      {warm.length > 0 && (
+        <button className="launch" onClick={() => setPlay(true)}>
+          <span className="launch-ic"><Icon name="play" size={26} /></span>
+          <span><b>{s.done ? 'Refaire la séance' : 'Lancer la séance'}</b><small>Échauffement + circuit guidé · ~{totalMin} min · vidéo et chrono</small></span>
+        </button>
+      )}
+      {warm.length > 0 && (
+        <>
+          <div className="section-title">Échauffement · {warmupMinutes(warm)} min</div>
+          <div className="card glass warm-list">
+            {warm.map((w) => (
+              <div key={w.nom} className="warm-row"><ExerciseAnim id={w.anim} still className="ex-thumb" /><span className="ex-txt"><b>{w.nom}</b><span className="muted small">{w.sec} s · {w.cue}</span></span></div>
+            ))}
+          </div>
+        </>
+      )}
       {circuit.length > 0 && (
         <>
           <div className="section-title">{s.adapted ? 'Renfo adapté à ta douleur' : `Circuit renfo · livre + ${Number(state.profile.kb) > 0 ? `kettlebell ${state.profile.kb} kg` : 'force'}`}</div>
@@ -133,7 +157,7 @@ export default function SessionSheet({ s, state, client, corosOn, onClose, onSav
       )}
 
       {mode === 'done' && (
-        <div className="card glass">
+        <div className="card glass" ref={formRef}>
           <Field label="Effort ressenti (RE)"><Scale value={fb.re} onChange={(v) => setFb({ ...fb, re: v })} min={1} max={10} labels={['Très facile', 'Maximal']} /></Field>
           <Field label="Sensations pendant la séance"><Scale value={fb.sensations} onChange={(v) => setFb({ ...fb, sensations: v })} min={1} max={10} labels={['Épuisé', 'Super forme']} /></Field>
           <Field label="État général au lever"><Scale value={fb.lever} onChange={(v) => setFb({ ...fb, lever: v })} min={1} max={10} labels={['Moral bas', 'Excellent']} /></Field>
