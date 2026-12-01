@@ -270,7 +270,7 @@ export const ANIMS = {
     { ...ST, hN: [6, -50, 's'], hF: [4, -50, 's'], fN: [6, 5], fF: [-2, 5] },
     2.4,
     [[0, {}], [0.25, { hip: [-16, 52], torso: 32, hN: [-24, -40, 's'], hF: [-26, -40, 's'] }], [0.35, { hip: [-16, 52], torso: 32, hN: [-24, -40, 's'], hF: [-26, -40, 's'] }], [0.5, { hip: [0, 118], torso: -2, fN: [8, 30], fF: [0, 30], hN: [10, 58, 's'], hF: [8, 58, 's'] }], [0.65, { hip: [-10, 70], torso: 18 }], [0.8, {}]],
-    { stance: 18, flare: 5 }
+    { stance: 18, flare: 5, view: [0, 104], zoom: 0.82 }
   ),
   // CMJ : descente rapide sans pause (bras en arrière) puis extension explosive, bras vers le haut
   cmj: make(
@@ -286,7 +286,7 @@ export const ANIMS = {
       [0.68, { hip: [-12, 70], torso: 22, hN: [18, -30, 's'], hF: [16, -30, 's'] }],
       [0.86, {}],
     ],
-    { stance: 18, flare: 5 }
+    { stance: 18, flare: 5, view: [0, 104], zoom: 0.82 }
   ),
   // Foulées bondissantes : bonds alternés, genou haut devant, jambe de poussée tendue derrière, bras opposés
   bounding: make(
