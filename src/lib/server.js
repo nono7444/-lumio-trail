@@ -46,6 +46,7 @@ export function api(conn) {
     activities: (days = 21) => call(`/api/trail/activities?days=${days}`),
     analyze: (session, activity, feedback) => call('/api/trail/analyze', { method: 'POST', body: JSON.stringify({ session, activity, feedback }) }),
     feed: (days = 14) => call(`/api/trail/feed?days=${days}`),
+    activity: (key, user) => call(`/api/trail/activity?key=${encodeURIComponent(key)}${user ? `&user=${encodeURIComponent(user)}` : ''}`),
     kudos: (key) => call('/api/trail/kudos', { method: 'POST', body: JSON.stringify({ key }) }),
     wellness: (days = 84) => call(`/api/trail/wellness?days=${days}`),
     stravaUrl: () => `${base}/trail/strava/start?token=${encodeURIComponent(conn.token)}`,
