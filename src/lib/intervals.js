@@ -75,7 +75,7 @@ export function workoutText(s) {
 
 // Construit les séances pour intervals.icu ; l'envoi passe par le serveur Lumio (la clé y est gardée)
 export function toEvents(sessions) {
-  return sessions.filter((s) => s.code !== 'C' && s.code !== 'M').map((s) => ({
+  return sessions.filter((s) => s.code !== 'C' && s.code !== 'M' && s.code !== 'O').map((s) => ({
     category: 'WORKOUT',
     type: s.code === 'X' && /vélo/i.test(s.title) ? 'Ride' : 'Run',
     name: `${s.title}${s.adapted ? ' (adaptée)' : ''}`,

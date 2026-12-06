@@ -68,13 +68,13 @@ const REST = { livre: 20, kb: 60, force: 45 };
 const EXPLO = ['R4', 'R5', 'R6'];
 
 // Liste des étapes jouées par le lecteur
-export function buildWorkout(s, state, trim = 0) {
+export function buildWorkout(s, state, trim = 0, opt = {}) {
   const st = strengthOf(state, s);
   const level = st.level;
   const steps = [];
-  const warm = warmupFor(s, state.profile);
+  const warm = warmupFor(s, state.profile).slice(0, opt.warmMax || 99);
   warm.forEach((w, i) => steps.push({ kind: 'warm', nom: w.nom, anim: w.anim, sec: w.sec, cue: w.cue, info: `${i + 1}/${warm.length}` }));
-  const circuit = mixedCircuit(s, state.profile, level);
+  const circuit = mixedCircuit(s, state.profile, level).slice(0, opt.maxEx || 99);
   circuit.forEach((x, k) => {
     const ex = EXERCISES[x.id];
     if (!ex) return;
@@ -85,7 +85,7 @@ export function buildWorkout(s, state, trim = 0) {
     blocks.forEach((b) => {
       const bAnim = (ex.blockAnims || []).find(([re]) => re.test(`${b.label || ''} ${b.raw}`))?.[1] || ex.anim;
       const sides = b.perSide ? [/côté/.test(b.raw) ? 'Côté gauche' : 'Jambe gauche', /côté/.test(b.raw) ? 'Côté droit' : 'Jambe droite'] : [null];
-      const sets = Math.max(Math.min(2, b.sets), b.sets - trim);
+      const sets = Math.min(6, Math.max(Math.min(2, b.sets) - (trim > 3 ? 1 : 0), b.sets - trim) + (opt.extra || 0));
       for (let i = 1; i <= sets; i++) {
         sides.forEach((side, j) => {
           steps.push({
@@ -104,7 +104,7 @@ export function buildWorkout(s, state, trim = 0) {
     if (next) steps.push({ kind: 'rest', nom: 'Récupération', anim: next.anim, sec: 40, info: `Ensuite : ${next.nom}`, next: next.nom });
   });
   steps.forEach((x, i) => { x.i = i; });
-  if (trim < 3 && workoutMinutes(steps) > 48) {
+  if (!opt.fixed && trim < 3 && workoutMinutes(steps) > 48) {
     const short = buildWorkout(s, state, trim + 1);
     short.trimmed = true;
     return short;
@@ -113,3 +113,25 @@ export function buildWorkout(s, state, trim = 0) {
 }
 
 export const workoutMinutes = (steps) => Math.round(steps.reduce((n, x) => n + (x.sec || (x.reps ? x.reps * 4 : 40)), 0) / 60);
+
+// Deux formats pour le renfo : 20 min (peu de temps) ou 40 min (le temps de bien faire)
+export function buildWorkoutFor(s, state, minutes) {
+  if (minutes === 20) {
+    const n = mixedCircuit(s, state.profile, strengthOf(state, s).level).length;
+    for (let maxEx = n; maxEx >= 2; maxEx--) {
+      for (let trim = 0; trim <= 4; trim++) {
+        const w = buildWorkout(s, state, trim, { fixed: true, warmMax: 3, maxEx });
+        if (workoutMinutes(w) <= 21) return Object.assign(w, { format: 20 });
+      }
+    }
+    return Object.assign(buildWorkout(s, state, 4, { fixed: true, warmMax: 2, maxEx: 2 }), { format: 20 });
+  }
+  let best = buildWorkout(s, state, 0, { fixed: true });
+  for (let extra = 1; extra <= 2 && workoutMinutes(best) < 36; extra++) {
+    const w = buildWorkout(s, state, 0, { fixed: true, extra });
+    if (workoutMinutes(w) > 44) break;
+    best = w;
+  }
+  for (let trim = 1; trim <= 3 && workoutMinutes(best) > 44; trim++) best = buildWorkout(s, state, trim, { fixed: true });
+  return Object.assign(best, { format: 40 });
+}

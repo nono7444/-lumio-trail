@@ -725,3 +725,29 @@ body.is-dragging, body.is-dragging * { -webkit-user-select: none !important; use
 @media (max-height: 760px) { .pl-big { font-size: 58px; } .pl-video { margin-top: 8px; } }
 button.warm-row { width: 100%; text-align: left; color: inherit; }
 button.warm-row > svg { margin-left: auto; flex: none; color: var(--mint); fill: currentColor; }
+
+/* Lecteur de course */
+.run-pace { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; color: #d7ff3a; margin: -4px 0 6px; }
+.run-pace small { font-size: 14px; font-weight: 600; color: rgba(255,255,255,.7); }
+.run-plan { text-align: left; margin: 8px auto 14px; padding-left: 18px; max-width: 340px; font-size: 14px; }
+.run-plan li { margin: 4px 0; }
+.run-opt { display: flex; gap: 10px; align-items: center; justify-content: center; margin: 8px 0 12px; font-size: 15px; }
+.run-opt input { width: 20px; height: 20px; accent-color: #d7ff3a; }
+.s-pace { color: #d7ff3a; font-weight: 600; }
+.launch-duo { display: grid; gap: 10px; }
+.launch-duo .launch { margin: 0; }
+.pace-grid { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 10px 0; }
+.pace-grid b { color: #d7ff3a; }
+
+/* Journal alimentaire */
+.fj-sum { display: grid; gap: 10px; }
+.fj-kcal { display: flex; flex-direction: column; gap: 2px; }
+.fj-bar .fj-track { height: 8px; background: rgba(255,255,255,.08); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+.fj-bar .fj-track i { display: block; height: 100%; border-radius: 99px; transition: width .3s; }
+.fj-meal { display: grid; gap: 6px; }
+.fj-item { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; font-size: 15px; }
+.fj-search { display: flex; gap: 8px; align-items: center; }
+.fj-search input { flex: 1; background: none; border: 0; color: inherit; font: inherit; outline: none; }
+.fj-preview { font-size: 16px; margin-top: 8px; }
+.qty { display: flex; gap: 8px; align-items: center; }
+.qty input { text-align: center; }

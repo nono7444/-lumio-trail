@@ -4,6 +4,8 @@ import long from '../data/plans-long.json' with { type: 'json' };
 import ultra from '../data/plans-ultra.json' with { type: 'json' };
 import { CODES, formatFor } from '../data/knowledge.js';
 import { FORCE_SESSION, MOBILITE_SESSION, INJURY_EXERCISES } from '../data/exercises.js';
+import { busyDays } from './otherSports.js';
+import { ROAD, buildRoadPlan } from './road.js';
 
 export const PLANS = { court, long, ultra };
 export const LEVEL_INDEX = { initie: 0, expert: 1, performer: 2 };
@@ -65,13 +67,24 @@ function titleOf(j) {
 
 // Le jour de sortie longue reçoit la dernière séance E de la semaine ; les autres
 // séances prennent les jours dispo dans l'ordre du livre, en évitant 2 séances intenses d'affilée.
-function placeWeek(jours, mon, days, longDay) {
-  const avail = [...new Set(days)].sort((a, b) => a - b);
+export function placeWeek(jours, mon, days, longDay, busy = []) {
+  let avail = [...new Set(days)].sort((a, b) => a - b);
+  // Sport intense ce jour-là (ex. foot) : on évite d'y caser une séance si on a assez d'autres jours
+  if (busy.length && avail.filter((d) => !busy.includes(d)).length >= Math.min(3, jours.filter((j) => j.c !== 'C').length)) avail = avail.filter((d) => !busy.includes(d) || d === longDay);
   const placed = new Array(jours.length).fill(null);
   const used = new Set();
   const lastE = jours.map((j) => j.c).lastIndexOf('E');
   if (lastE >= 0 && jours[lastE].niv && avail.includes(longDay)) { placed[lastE] = longDay; used.add(longDay); }
-  const intenseAt = (d) => placed.some((p, i) => p === d && CODES[jours[i].c]?.intense);
+  const intenseAt = (d) => busy.includes(d) || placed.some((p, i) => p === d && CODES[jours[i].c]?.intense);
+  // Avec un sport intense dans la semaine, on place d'abord les séances dures (loin de ce sport)
+  if (busy.length) {
+    jours.forEach((j, i) => {
+      if (placed[i] !== null || j.c === 'C' || !CODES[j.c]?.intense) return;
+      const pool = avail.filter((d) => !used.has(d));
+      const pick = pool.find((d) => !(intenseAt(d - 1) || intenseAt(d + 1) || intenseAt(d)));
+      if (pick !== undefined) { placed[i] = pick; used.add(pick); }
+    });
+  }
   let cursor = 0;
   jours.forEach((j, i) => {
     if (placed[i] !== null) return;
@@ -79,6 +92,7 @@ function placeWeek(jours, mon, days, longDay) {
     const free = avail.filter((d) => !used.has(d));
     const pool = free.length ? free : [0, 1, 2, 3, 4, 5, 6].filter((d) => !used.has(d));
     let pick = pool.find((d) => d >= cursor && !(CODES[j.c]?.intense && (intenseAt(d - 1) || intenseAt(d + 1))));
+    if (pick === undefined && CODES[j.c]?.intense) pick = pool.find((d) => !(intenseAt(d - 1) || intenseAt(d + 1) || intenseAt(d)));
     if (pick === undefined) pick = pool.find((d) => d >= cursor) ?? pool[0] ?? 6;
     placed[i] = pick;
     used.add(pick);
@@ -97,6 +111,7 @@ function baseWeek(n, mon, days, longDay) {
 }
 
 export function buildPlan(profile, goal, startFrom = today()) {
+  if (ROAD[goal.kind]) return buildRoadPlan(profile, goal, startFrom);
   const format = goal.format || formatFor(goal.distance);
   const plan = PLANS[format];
   const lvl = LEVEL_INDEX[profile.level] ?? 0;
@@ -120,7 +135,7 @@ export function buildPlan(profile, goal, startFrom = today()) {
   const mountain = (Number(goal.dplus) || 0) / Math.max(1, Number(goal.distance) || 1) >= 40;
   list.forEach((w, wi) => {
     const mon = addDays(startMon, wi * 7);
-    const dates = placeWeek(w.jours, mon, days, longDay);
+    const dates = placeWeek(w.jours, mon, days, longDay, busyDays(profile));
     w.jours.forEach((j, ji) => {
       const detail = j.niv ? j.niv[lvl] : j.tous || null;
       let date = dates[ji];
@@ -174,7 +189,13 @@ export function buildFree(profile, from = today(), weeks = 6) {
   const lvl = LEVEL_INDEX[profile.level] ?? 0;
   const days = profile.days?.length ? [...profile.days].sort((a, b) => a - b) : [1, 3, 5, 6];
   const longDay = days.includes(profile.longDay) ? profile.longDay : days[days.length - 1];
-  const others = days.filter((d) => d !== longDay);
+  const busy = busyDays(profile);
+  let others = days.filter((d) => d !== longDay);
+  const free = others.filter((d) => !busy.includes(d));
+  if (free.length >= 2) others = free;
+  // La séance intense va sur le jour le plus éloigné d'un sport intense
+  const far = (d) => (busy.length ? Math.min(...busy.map((b) => Math.min(Math.abs(b - d), 7 - Math.abs(b - d)))) : 9);
+  others = [...others].sort((a, b) => (far(b) >= 2) - (far(a) >= 2) || a - b);
   const start = monday(from);
   const out = [];
   for (let w = 0; w < weeks; w++) {
@@ -224,7 +245,7 @@ export function checkMove(sessions, id, newDate) {
   const warn = [];
   const intense = CODES[s.code]?.intense;
   if (intense) {
-    const near = others.filter((x) => CODES[x.code]?.intense && Math.abs(daysBetween(x.date, newDate)) <= 1 && x.code !== 'C');
+    const near = others.filter((x) => (CODES[x.code]?.intense || (x.code === 'O' && reMid(x.re) >= 6.5)) && Math.abs(daysBetween(x.date, newDate)) <= 1 && x.code !== 'C');
     if (near.length) warn.push('Deux séances intenses d’affilée : le livre conseille au moins un jour facile entre les deux.');
   }
   if (others.some((x) => x.date === newDate)) warn.push('Il y a déjà une séance ce jour-là.');

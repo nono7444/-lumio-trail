@@ -3,6 +3,8 @@ import { nextDate, searchRaces } from '../data/races.js';
 import { Field, Icon, Seg } from './ui.jsx';
 import { FORMATS, INJURY_ZONES, LEVELS, formatFor, suggestLevel } from '../data/knowledge.js';
 import { DAY_NAMES, addDays, today } from '../lib/plan.js';
+import { ROAD, feasibility, fmtTime, parseTime, roadPaces } from '../lib/road.js';
+import { vmaOf } from '../lib/explain.js';
 
 const STEPS = ['profil', 'experience', 'blessures', 'semaine', 'objectif', 'niveau'];
 
@@ -46,30 +48,78 @@ export function RaceSearch({ onPick, picked }) {
   );
 }
 
-export function GoalForm({ goal, setGoal }) {
-  const fmt = formatFor(goal.distance);
+const KINDS = [{ value: 'trail', label: 'Trail' }, { value: 'route10', label: '10 km' }, { value: 'marathon', label: 'Marathon' }];
+
+function RoadGoal({ goal, setGoal, vma }) {
+  const cfg = ROAD[goal.kind];
+  const sec = parseTime(goal.target);
+  const P = sec ? roadPaces(goal.kind, sec) : null;
+  const f = sec ? feasibility(goal.kind, sec, vma) : null;
+  const weeks = Math.round((new Date(goal.date) - new Date()) / (7 * 864e5));
   return (
     <>
-      <RaceSearch picked={goal.name} onPick={(r) => setGoal({ ...goal, ...r })} />
       <div className="card glass">
-        <Field label="Nom de la course"><input value={goal.name} placeholder="Maxi Race" onChange={(e) => setGoal({ ...goal, name: e.target.value })} /></Field>
-        <Field label="Date"><input type="date" value={goal.date} min={addDays(today(), 7)} onChange={(e) => setGoal({ ...goal, date: e.target.value })} /></Field>
-      </div>
-      <div className="card glass">
-        <div className="row2">
-          <Field label="Distance (km)"><input inputMode="decimal" value={goal.distance} onChange={(e) => setGoal({ ...goal, distance: e.target.value })} /></Field>
-          <Field label="Dénivelé + (m)"><input inputMode="numeric" value={goal.dplus} onChange={(e) => setGoal({ ...goal, dplus: e.target.value })} /></Field>
-        </div>
-        {goal.distance ? <p className="muted small">Format du livre : <b>{FORMATS[fmt].label}</b> ({FORMATS[fmt].range}, plan de {FORMATS[fmt].weeks} semaines)</p> : null}
-      </div>
-      <div className="card glass">
-        <Field label="Objectif">
-          <Seg value={goal.objective} onChange={(v) => setGoal({ ...goal, objective: v })} options={[{ value: 'finisher', label: 'Finisher' }, { value: 'chrono', label: 'Chrono' }]} />
+        <Field label="Nom de la course"><input value={goal.name} placeholder={goal.kind === 'marathon' ? 'Marathon de Paris' : '10 km de ma ville'} onChange={(e) => setGoal({ ...goal, name: e.target.value })} /></Field>
+        <Field label="Date"><input type="date" value={goal.date} min={addDays(today(), 21)} onChange={(e) => setGoal({ ...goal, date: e.target.value })} /></Field>
+        <Field label="Temps visé" hint={goal.kind === 'marathon' ? 'ex. 3:30:00' : 'ex. 45:00'}>
+          <input inputMode="numeric" value={goal.target || ''} placeholder={goal.kind === 'marathon' ? '3:30:00' : '45:00'} onChange={(e) => { const t = parseTime(e.target.value); setGoal({ ...goal, target: e.target.value, targetSec: t || null }); }} />
         </Field>
+        <p className="muted small">Plan conseillé : {cfg.weeks} semaines{weeks > 0 ? ` (ta course est dans ${weeks} semaines${weeks < cfg.weeks - 2 ? ' : plan raccourci' : weeks > cfg.weeks ? ' : semaines de base en plus au début' : ''})` : ''}.</p>
       </div>
+      {P && (
+        <div className="card glass">
+          <b>Tes allures pour {fmtTime(sec)}</b>
+          <div className="pace-grid">
+            <span>Course</span><b>{P.race}/km</b>
+            <span>Footing</span><b>{P.easy}/km</b>
+            {goal.kind === 'marathon' && <><span>Allure marathon</span><b>{P.marathon}/km</b></>}
+            <span>Seuil</span><b>{P.threshold}/km</b>
+            <span>VMA (fractionné)</span><b>{P.interval}/km</b>
+          </div>
+          {f ? <p className={`small ${f.level === 'trop' ? 'warn' : 'muted'}`}>{f.text}</p> : <p className="muted small">Fais le test VMA de 6 min (Profil › Tests) pour savoir si ce temps est réaliste.</p>}
+          <p className="muted small">~80 % de footing facile, 2 séances dures par semaine, sortie longue qui monte progressivement, semaine allégée toutes les 4 semaines, affûtage de 2 semaines, renfo coureur chaque semaine.</p>
+        </div>
+      )}
     </>
   );
 }
+
+export function GoalForm({ goal, setGoal, vma }) {
+  const kind = ROAD[goal.kind] ? goal.kind : 'trail';
+  const fmt = formatFor(goal.distance);
+  const setKind = (k) => setGoal(k === 'trail'
+    ? { ...goal, kind: 'trail', distance: ROAD[goal.kind] ? '' : goal.distance, dplus: ROAD[goal.kind] ? '' : goal.dplus }
+    : { ...goal, kind: k, distance: String(ROAD[k].km), dplus: '0', objective: 'chrono' });
+  return (
+    <>
+      <Seg value={kind} onChange={setKind} options={KINDS} />
+      {kind !== 'trail' ? <RoadGoal goal={goal} setGoal={setGoal} vma={vma} /> : (
+        <>
+          <RaceSearch picked={goal.name} onPick={(r) => setGoal({ ...goal, ...r })} />
+          <div className="card glass">
+            <Field label="Nom de la course"><input value={goal.name} placeholder="Maxi Race" onChange={(e) => setGoal({ ...goal, name: e.target.value })} /></Field>
+            <Field label="Date"><input type="date" value={goal.date} min={addDays(today(), 7)} onChange={(e) => setGoal({ ...goal, date: e.target.value })} /></Field>
+          </div>
+          <div className="card glass">
+            <div className="row2">
+              <Field label="Distance (km)"><input inputMode="decimal" value={goal.distance} onChange={(e) => setGoal({ ...goal, distance: e.target.value })} /></Field>
+              <Field label="Dénivelé + (m)"><input inputMode="numeric" value={goal.dplus} onChange={(e) => setGoal({ ...goal, dplus: e.target.value })} /></Field>
+            </div>
+            {goal.distance ? <p className="muted small">Format du livre : <b>{FORMATS[fmt].label}</b> ({FORMATS[fmt].range}, plan de {FORMATS[fmt].weeks} semaines)</p> : null}
+          </div>
+          <div className="card glass">
+            <Field label="Objectif">
+              <Seg value={goal.objective} onChange={(v) => setGoal({ ...goal, objective: v })} options={[{ value: 'finisher', label: 'Finisher' }, { value: 'chrono', label: 'Chrono' }]} />
+            </Field>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+export const goalFormat = (goal) => (ROAD[goal.kind] ? goal.kind : formatFor(goal.distance));
+export const goalValid = (goal) => (ROAD[goal.kind] ? Boolean(goal.name && goal.date && goal.targetSec) : Boolean(goal.name && goal.date && Number(goal.distance) > 0));
 
 export function DaysForm({ p, set }) {
   const toggle = (d) => set({ ...p, days: p.days.includes(d) ? p.days.filter((x) => x !== d) : [...p.days, d].sort() });
@@ -109,13 +159,13 @@ export default function Onboarding({ initial, onDone, onCancel }) {
     experience: p.years !== '',
     blessures: true,
     semaine: p.days.length >= 3 && p.days.includes(p.longDay),
-    objectif: noGoal || (goal.name && goal.date && Number(goal.distance) > 0),
+    objectif: noGoal || goalValid(goal),
     niveau: true,
   }[id];
 
   const next = () => {
     if (step < STEPS.length - 1) setStep(step + 1);
-    else onDone({ ...p, level }, noGoal ? null : { ...goal, format: formatFor(goal.distance) });
+    else onDone({ ...p, level }, noGoal ? null : { ...goal, format: goalFormat(goal) });
   };
 
   return (
@@ -191,7 +241,7 @@ export default function Onboarding({ initial, onDone, onCancel }) {
               <b>Entraînement libre</b>
               <p className="muted small">Sans course en vue, le livre conseille de garder au moins 1/3 de ta charge pour ne pas perdre tes acquis. Je te prépare des semaines équilibrées : 1 séance intense qui tourne (30/30, côtes, fartlek, côtes longues), du footing facile, du renfo et une sortie longue, avec une semaine plus légère toutes les 4 semaines. Tu pourras ajouter une course quand tu veux.</p>
             </div>
-          ) : <GoalForm goal={goal} setGoal={setGoal} />}
+          ) : <GoalForm goal={goal} setGoal={setGoal} vma={vmaOf(initial || {})} />}
         </>
       )}
 
@@ -205,7 +255,7 @@ export default function Onboarding({ initial, onDone, onCancel }) {
               <span className="muted small">{l.desc}</span>
             </button>
           ))}
-          {!noGoal && formatFor(goal.distance) === 'ultra' && Number(p.years) < 2 && <div className="warn">Le livre conseille 2-3 ans de trail et une course de 42-80 km avant un ultra.</div>}
+          {!noGoal && goalFormat(goal) === 'ultra' && Number(p.years) < 2 && <div className="warn">Le livre conseille 2-3 ans de trail et une course de 42-80 km avant un ultra.</div>}
         </>
       )}
 

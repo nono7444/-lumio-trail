@@ -22,6 +22,9 @@ import { Icon, Toast } from './components/ui.jsx';
 import { loadState, saveState } from './lib/storage.js';
 import { api } from './lib/server.js';
 import { toEvents } from './lib/intervals.js';
+import { setPaceVma } from './lib/paceContext.js';
+import { applyOtherSports } from './lib/otherSports.js';
+import { vmaOf } from './lib/explain.js';
 import { applyInjury, buildFree, buildPlan, clearInjury, extendFree, mergeHistory, returnToRun, today } from './lib/plan.js';
 
 const TABS = [
@@ -86,7 +89,7 @@ export default function App() {
   useEffect(() => {
     if (state?.profile && !state.goal && Array.isArray(state.sessions)) {
       const more = extendFree(state.sessions, state.profile);
-      if (more) setState((s) => ({ ...s, sessions: more, updatedAt: new Date().toISOString() }));
+      if (more) setState((s) => ({ ...s, sessions: applyOtherSports(more, s.profile), updatedAt: new Date().toISOString() }));
     }
   }, [state?.sessions?.length, state?.goal]);
 
@@ -130,10 +133,10 @@ export default function App() {
   const makePlan = (profile, goal, old = []) => {
     if (!goal) {
       const done = old.filter((s) => s.done);
-      return { goal: null, sessions: [...done, ...buildFree(profile)].sort((a, b) => a.date.localeCompare(b.date)), plan: { format: 'libre' } };
+      return { goal: null, sessions: applyOtherSports([...done, ...buildFree(profile)].sort((a, b) => a.date.localeCompare(b.date)), profile), plan: { format: 'libre' } };
     }
     const plan = buildPlan(profile, goal);
-    return { goal, sessions: mergeHistory(old, plan), plan: { format: plan.format, weeks: plan.weeks, base: plan.base, skipped: plan.skipped }, skipped: plan.skipped };
+    return { goal, sessions: applyOtherSports(mergeHistory(old, plan), profile), plan: { format: plan.format, weeks: plan.weeks, base: plan.base, skipped: plan.skipped }, skipped: plan.skipped };
   };
 
   // 2. Profil et objectif (ou entraînement libre)
@@ -184,6 +187,7 @@ export default function App() {
     } catch (e) { say(e.message); }
   };
 
+  setPaceVma(vmaOf(state));
   const go = (t) => (t === 'program' ? setProgram(true) : setTab(t));
   const level = strengthOf(state).level;
   const corosOn = Boolean(links.intervals);
@@ -192,7 +196,7 @@ export default function App() {
     race: <RacePredictor state={state} update={update} />,
     planning: <Planning state={state} onOpen={setOpen} onMove={moveSession} onExportWeek={exportSessions} onProgram={() => setProgram(true)} corosOn={corosOn} />,
     library: <Library onExercise={setExercise} level={level} />,
-    nutrition: <Nutrition state={state} />,
+    nutrition: <Nutrition state={state} update={update} />,
     feed: <Feed client={client} go={go} pending={pending} clearPending={() => setPending(null)} />,
     analytics: <Analytics client={client} state={state} go={go} />,
     profile: (

@@ -375,3 +375,51 @@ ANIMS.fenteAir = noKb(ANIMS.fente, { hN: [6, -40, 's'], hF: [4, -40, 's'] });
 ANIMS.stepUpKB = { ...ANIMS.stepUp, keys: ANIMS.stepUp.keys.map((k) => ({ t: k.t, pose: { ...k.pose, kb: { at: 'hN', dy: -12 } } })) };
 ANIMS.deadbugAir = noKb(ANIMS.deadbug);
 ANIMS.pontSol = noKb(ANIMS.pont, { hN: [-26, 4], hF: [-28, 4] });
+
+// ——— Gammes de course et foulée (lecteur de course) ———
+// Bras de coureur : coude plié à 90°, bras opposé à la jambe
+const ARM_FWD = [18, -30, 's'];
+const ARM_BACK = [-16, -36, 's'];
+const RUN = { hip: [0, 90], torso: 8, fN: [4, 5], fF: [-4, 5], hN: ARM_BACK, hF: ARM_FWD, eN: -1, eF: -1 };
+
+ANIMS.course = make(RUN, 0.72, [
+  [0, { fN: [24, 6], faN: 5, fF: [-30, 24], faF: -55, hip: [0, 89], hN: ARM_BACK, hF: ARM_FWD }],
+  [0.25, { fN: [2, 5], faN: -10, fF: [-8, 44], faF: -30, hip: [0, 92], hN: [0, -36, 's'], hF: [2, -34, 's'] }],
+  [0.5, { fN: [-30, 24], faN: -55, fF: [24, 6], faF: 5, hip: [0, 89], hN: ARM_FWD, hF: ARM_BACK }],
+  [0.75, { fN: [-8, 44], faN: -30, fF: [2, 5], faF: -10, hip: [0, 92], hN: [2, -34, 's'], hF: [0, -36, 's'] }],
+], { stance: 9, flare: 1 });
+
+ANIMS.genoux = make({ ...RUN, torso: 2 }, 0.56, [
+  [0, { fN: [36, 44], faN: -15, kN: 1, fF: [0, 9], faF: -40, hip: [0, 93], hN: ARM_BACK, hF: ARM_FWD }],
+  [0.25, { fN: [6, 16], faN: -30, fF: [6, 16], faF: -30, hip: [0, 91], hN: [2, -36, 's'], hF: [2, -36, 's'] }],
+  [0.5, { fN: [0, 9], faN: -40, fF: [36, 44], faF: -15, hip: [0, 93], hN: ARM_FWD, hF: ARM_BACK }],
+  [0.75, { fN: [6, 16], faN: -30, fF: [6, 16], faF: -30, hip: [0, 91], hN: [2, -36, 's'], hF: [2, -36, 's'] }],
+], { stance: 10, flare: 1 });
+
+// Talons-fesses : la cuisse reste verticale, le talon tourne autour du genou jusqu'aux fesses
+const heel = (deg) => { const a = (deg * Math.PI) / 180; return [2 - 44 * Math.sin(a), 48 - 44 * Math.cos(a) + 4]; };
+const HEEL_CYCLE = [150, 110, 60, 20, 0, 0, 0, 0];
+ANIMS.talonsFesses = make({ ...RUN, torso: 6, hip: [0, 92] }, 0.56,
+  HEEL_CYCLE.map((dn, k) => {
+    const df = HEEL_CYCLE[(k + 4) % 8];
+    const t = k / 8;
+    return [t, {
+      fN: heel(dn), faN: -90 - dn * 0.6, fF: heel(df), faF: -90 - df * 0.6,
+      hN: k < 4 ? ARM_FWD : ARM_BACK, hF: k < 4 ? ARM_BACK : ARM_FWD,
+    }];
+  }),
+  { stance: 10, flare: 1, cam: { az: 25 } });
+
+ANIMS.griffes = make({ ...RUN, torso: 4 }, 0.8, [
+  [0, { fN: [36, 22], faN: 5, fF: [-26, 14], faF: -45, hip: [0, 91], hN: ARM_BACK, hF: ARM_FWD }],
+  [0.25, { fN: [6, 5], faN: -8, fF: [8, 30], faF: -10, hip: [0, 92], hN: [0, -36, 's'], hF: [2, -34, 's'] }],
+  [0.5, { fN: [-26, 14], faN: -45, fF: [36, 22], faF: 5, hip: [0, 91], hN: ARM_FWD, hF: ARM_BACK }],
+  [0.75, { fN: [8, 30], faN: -10, fF: [6, 5], faF: -8, hip: [0, 92], hN: [2, -34, 's'], hF: [0, -36, 's'] }],
+], { stance: 10, flare: 1 });
+
+ANIMS.jambesTendues = make({ ...RUN, torso: -2 }, 0.6, [
+  [0, { fN: [42, 16], faN: 12, fF: [-4, 9], faF: -35, hip: [0, 94], hN: ARM_BACK, hF: ARM_FWD }],
+  [0.25, { fN: [16, 6], faN: 0, fF: [16, 6], faF: 0, hip: [0, 92], hN: [2, -36, 's'], hF: [2, -36, 's'] }],
+  [0.5, { fN: [-4, 9], faN: -35, fF: [42, 16], faF: 12, hip: [0, 94], hN: ARM_FWD, hF: ARM_BACK }],
+  [0.75, { fN: [16, 6], faN: 0, fF: [16, 6], faF: 0, hip: [0, 92], hN: [2, -36, 's'], hF: [2, -36, 's'] }],
+], { stance: 10, flare: 1 });

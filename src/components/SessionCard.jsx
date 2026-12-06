@@ -1,8 +1,9 @@
 import { Icon } from './ui.jsx';
 import WorkoutChart from './WorkoutChart.jsx';
 import { CODES } from '../data/knowledge.js';
+import { paceLabel } from '../lib/paceContext.js';
 
-const ICON = { I: 'bolt', S: 'mountain', R: 'dumbbell', M: 'dumbbell', E: 'run', C: 'flag', X: 'bike' };
+const ICON = { I: 'bolt', S: 'mountain', R: 'dumbbell', M: 'dumbbell', E: 'run', C: 'flag', X: 'bike', O: 'sparkle' };
 
 export const fmtMin = (m) => {
   if (!m) return '';
@@ -22,7 +23,7 @@ export default function SessionCard({ s, onOpen, active, handleProps }) {
         <span className="s-bar" style={{ '--c': c.color }} />
         <span className="s-txt">
           <span className="s-title">{s.title}{s.option && <span className="tag soft">option</span>}{s.adapted && <span className="tag warn">adaptée</span>}{s.analysis && <span className={`tag ${s.analysis.score === 'ok' ? '' : 'warn'}`}>{s.analysis.score === 'ok' ? '✓ analysée' : 'à revoir'}</span>}</span>
-          <span className="s-sub">{[fmtMin(s.minutes), s.re && `RE ${s.re}`].filter(Boolean).join(' · ') || c.label}</span>
+          <span className="s-sub">{[fmtMin(s.minutes), s.re && `RE ${s.re}`].filter(Boolean).join(' · ') || c.label}{paceLabel(s) && <span className="s-pace"> · {paceLabel(s)}</span>}</span>
           {(s.code === 'I' || s.code === 'S') && <WorkoutChart s={s} color={c.color} height={22} className="mini" />}
         </span>
       </button>

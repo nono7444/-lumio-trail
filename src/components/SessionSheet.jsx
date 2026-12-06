@@ -10,7 +10,10 @@ import { analysisTargets, explain } from '../lib/explain.js';
 import { mixedCircuit, strengthOf } from '../lib/strength.js';
 import CorosLogo from './CorosLogo.jsx';
 import WorkoutPlayer from './WorkoutPlayer.jsx';
-import { buildWorkout, warmupFor, warmupMinutes, workoutMinutes } from '../lib/workout.js';
+import RunPlayer from './RunPlayer.jsx';
+import { buildRun, runMinutes } from '../lib/run.js';
+import { paceLabel } from '../lib/paceContext.js';
+import { buildWorkout, buildWorkoutFor, warmupFor, warmupMinutes, workoutMinutes } from '../lib/workout.js';
 import { parse, today } from '../lib/plan.js';
 
 export function ExerciseRow({ id, onOpen, level, tag, n }) {
@@ -55,6 +58,9 @@ export default function SessionSheet({ s, state, client, corosOn, onClose, onSav
   const isRenfo = s.code === 'M' || s.code === 'R';
   const circuit = mixedCircuit(s, state.profile, st.level);
   const [play, setPlay] = useState(false);
+  const [run, setRun] = useState(false);
+  const isRun = ['E', 'I', 'S'].includes(s.code) || (s.code === 'X' && !/vélo|natation|bike/i.test(`${s.title} ${s.contenu}`) && s.adapted !== 'stop');
+  const runSteps = isRun ? buildRun(s, state) : null;
   const [warmOpen, setWarmOpen] = useState(null);
   const formRef = useRef(null);
   useEffect(() => { if (mode === 'done') setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); }, [mode]);
@@ -72,7 +78,7 @@ export default function SessionSheet({ s, state, client, corosOn, onClose, onSav
         <h2>{s.title}</h2>
         <div className="pills">
           {s.minutes ? <span className="pill">{fmtMin(s.minutes)}</span> : null}
-          {s.re && <span className="pill">RE {s.re}</span>}
+          {s.re && <span className="pill">RE {s.re}{paceLabel(s) ? ` · ${paceLabel(s)}` : ''}</span>}
           {s.recup && <span className="pill">Récup : {s.recup}</span>}
           {isRenfo && <span className="pill">Niveau {STRENGTH_LEVELS[st.level]}</span>}
         </div>
@@ -115,12 +121,25 @@ export default function SessionSheet({ s, state, client, corosOn, onClose, onSav
 
       {s.ficheLiee && (<><div className="section-title">Fiche du livre</div><ExerciseRow id={s.ficheLiee} onOpen={onExercise} /></>)}
 
-      {play && <WorkoutPlayer s={s} state={state} onClose={() => setPlay(false)} onFinish={() => { setPlay(false); setMode('done'); }} />}
-      {warm.length > 0 && (
-        <button className="launch" onClick={() => setPlay(true)}>
+      {run && <RunPlayer s={s} state={state} onClose={() => setRun(false)} onFinish={() => { setRun(false); setMode('done'); }} />}
+      {isRun && (
+        <button className="launch" onClick={() => setRun(true)}>
           <span className="launch-ic"><Icon name="play" size={26} /></span>
-          <span><b>{s.done ? 'Refaire la séance' : 'Lancer la séance'}</b><small>Échauffement + circuit guidé · ~{totalMin} min{wk?.trimmed ? ' (séries réduites pour tenir en 45 min)' : ''}</small></span>
+          <span><b>{s.done ? 'Refaire la séance' : 'Lancer la séance guidée'}</b><small>Voix, chrono et allures · gammes incluses · ~{runMinutes(runSteps)} min</small></span>
         </button>
+      )}
+      {play && <WorkoutPlayer s={s} state={state} minutes={play === true ? null : play} onClose={() => setPlay(false)} onFinish={() => { setPlay(false); setMode('done'); }} />}
+      {warm.length > 0 && (
+        <div className="launch-duo">
+          <button className="launch" onClick={() => setPlay(20)}>
+            <span className="launch-ic"><Icon name="play" size={26} /></span>
+            <span><b>Version 20 min</b><small>Peu de temps · ~{workoutMinutes(buildWorkoutFor(s, state, 20))} min, échauffement court</small></span>
+          </button>
+          <button className="launch" onClick={() => setPlay(40)}>
+            <span className="launch-ic"><Icon name="play" size={26} /></span>
+            <span><b>Version 40 min</b><small>Séance complète · ~{workoutMinutes(buildWorkoutFor(s, state, 40))} min</small></span>
+          </button>
+        </div>
       )}
       {warmOpen && (
         <Sheet open onClose={() => setWarmOpen(null)} title={warmOpen.nom} full>

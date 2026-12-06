@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './ui.jsx';
 import ExerciseAnim from './ExerciseAnim.jsx';
-import { buildWorkout, workoutMinutes } from '../lib/workout.js';
+import { buildWorkout, buildWorkoutFor, workoutMinutes } from '../lib/workout.js';
+import { keepAwake, say, spokenDur, stop, unlockAudio } from '../lib/voice.js';
 
 // Bips (Web Audio) : petit bip à 3-2-1, bip long à la fin
 let ctx = null;
@@ -32,8 +33,8 @@ function loadSaved(id, n) {
   return null;
 }
 
-function WorkoutPlayerInner({ s, state, onClose, onFinish }) {
-  const steps = useMemo(() => buildWorkout(s, state), [s, state]);
+function WorkoutPlayerInner({ s, state, onClose, onFinish, minutes }) {
+  const steps = useMemo(() => (minutes ? buildWorkoutFor(s, state, minutes) : buildWorkout(s, state)), [s, state, minutes]);
   const [saved, setSaved] = useState(() => loadSaved(s.id, steps.length));
   const [i, setI] = useState(0);
   const [left, setLeft] = useState(steps[0]?.sec || 0);
@@ -45,11 +46,26 @@ function WorkoutPlayerInner({ s, state, onClose, onFinish }) {
   const step = steps[i];
   const timed = !!step?.sec;
 
-  // Écran allumé pendant la séance (si le système le permet)
+  // Écran allumé pendant la séance
   useEffect(() => {
-    navigator.wakeLock?.request('screen').then((w) => { wake.current = w; }).catch(() => {});
-    return () => { wake.current?.release?.().catch?.(() => {}); };
+    unlockAudio();
+    keepAwake(true);
+    return () => { keepAwake(false); stop(); };
   }, []);
+
+  // La voix annonce chaque étape (ex. « Montées de genoux, 30 secondes »)
+  useEffect(() => {
+    if (saved || done || !step) return;
+    const nextWork = steps.slice(i + 1).find((x) => x.kind === 'work' || x.kind === 'warm');
+    let t = '';
+    if (step.kind === 'warm') t = `${step.nom}, ${spokenDur(step.sec)}.`;
+    else if (step.kind === 'prep') t = `Prépare-toi : ${step.nom}.`;
+    else if (step.kind === 'work') t = `${step.nom}${step.sec ? `, ${spokenDur(step.sec)}` : step.reps ? `, ${step.reps} répétitions` : ''}${step.info?.includes('·') ? `, ${step.info.split('·').pop().trim().toLowerCase()}` : ''}.`;
+    else if (step.kind === 'switch') t = 'Change de côté.';
+    else if (step.kind === 'rest') t = `Récupération, ${spokenDur(step.sec)}.${nextWork ? ` Ensuite : ${nextWork.nom}.` : ''}`;
+    const h = setTimeout(() => say(t), 300);
+    return () => clearTimeout(h);
+  }, [i, saved, done]);
 
   // Sauvegarde de l'étape en cours (pour reprendre si on quitte)
   useEffect(() => {

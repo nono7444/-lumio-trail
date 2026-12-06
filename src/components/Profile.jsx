@@ -1,12 +1,13 @@
 import CorosLogo from './CorosLogo.jsx';
 import { useState } from 'react';
-import { DaysForm, GoalForm } from './Onboarding.jsx';
+import { DaysForm, GoalForm, goalFormat, goalValid } from './Onboarding.jsx';
 import { Field, Icon, Seg, Sheet } from './ui.jsx';
 import Avatar, { PhotoCropper, pickFile } from './Avatar.jsx';
 import { STRENGTH_LEVELS } from '../data/exercises.js';
 import { strengthOf } from '../lib/strength.js';
 import { LEVELS, paceZones } from '../data/knowledge.js';
-import { today } from '../lib/plan.js';
+import { DAY_NAMES, today } from '../lib/plan.js';
+import OtherSportsForm from './OtherSports.jsx';
 
 const TESTS = [
   { id: 'vma6', label: 'Test 6 min (distance en m)', unit: 'm', help: 'VMA ≈ distance / 100' },
@@ -56,8 +57,9 @@ export default function Profile({ state, update, onReplan, onLogout, onDeletePla
 
       <div className="card glass list">
         <button className="list-row" onClick={() => open('profil')}><span>Profil</span><span className="muted">{profile.weight} kg · {profile.height} cm · {LEVELS.find((l) => l.id === profile.level)?.label}</span></button>
-        <button className="list-row" onClick={() => (goal ? open('objectif') : onSetGoal())}><span>Objectif</span><span className="muted">{goal ? `${goal.name} · ${goal.distance} km` : 'Entraînement libre'}</span></button>
+        <button className="list-row" onClick={() => (goal ? open('objectif') : onSetGoal())}><span>Objectif</span><span className="muted">{goal ? `${goal.name} · ${goal.targetSec ? `${goal.distance} km en ${goal.target}` : `${goal.distance} km`}` : 'Entraînement libre'}</span></button>
         <button className="list-row" onClick={() => open('jours')}><span>Jours d'entraînement</span><span className="muted">{profile.days.length} jours</span></button>
+        <button className="list-row" onClick={() => open('sports')}><span>Autres sports</span><span className="muted">{(profile.otherSports || []).length ? profile.otherSports.map((x) => `${x.name} (${DAY_NAMES[x.day].slice(0, 3).toLowerCase()}.)`).join(', ') : 'Ajouter (foot, vélo…)'}</span></button>
       </div>
 
       <div className="section-title">Apparence</div>
@@ -124,14 +126,19 @@ export default function Profile({ state, update, onReplan, onLogout, onDeletePla
       </Sheet>
 
       <Sheet open={edit === 'objectif'} onClose={() => setEdit(null)} title="Objectif" full>
-        <GoalForm goal={g} setGoal={setG} />
+        <GoalForm goal={g || {}} setGoal={setG} vma={vma} />
         <p className="muted small pad">Les séances déjà faites sont gardées, le reste est recalculé.</p>
-        <button className="btn primary big" onClick={() => { setEdit(null); onReplan(profile, g); }}>Recalculer mon plan</button>
+        <button className="btn primary big" disabled={!g || !goalValid(g)} onClick={() => { setEdit(null); onReplan(profile, { ...g, format: goalFormat(g) }); }}>Recalculer mon plan</button>
       </Sheet>
 
       <Sheet open={edit === 'jours'} onClose={() => setEdit(null)} title="Jours d'entraînement" full>
         <DaysForm p={p} set={setP} />
         <button className="btn primary big" disabled={p.days.length < 3 || !p.days.includes(p.longDay)} onClick={() => { setEdit(null); onReplan(p, goal); }}>Recalculer mon plan</button>
+      </Sheet>
+
+      <Sheet open={edit === 'sports'} onClose={() => setEdit(null)} title="Autres sports" full>
+        <OtherSportsForm list={p.otherSports || []} setList={(l) => setP({ ...p, otherSports: l })} />
+        <button className="btn primary big" onClick={() => { setEdit(null); onReplan(p, goal); }}>Enregistrer et recalculer le plan</button>
       </Sheet>
 
       <Sheet open={edit === 'connexion'} onClose={() => setEdit(null)} title="Serveur Lumio" full>

@@ -8,7 +8,12 @@ Appli iPhone (React + Capacitor) de préparation trail pour Norman et son frère
 - **Planning** façon Run Motion : semaines, blocs, séances détaillées (échauffement / corps / retour au calme), **déplacement** (appui long + glisser, ou bouton « Déplacer ») avec alertes du livre (pas 2 séances dures d'affilée, charge qui monte trop).
 - **Douleur / blessure** : ≤ 3/10 → séances allégées 2 semaines ; > 3/10 → vélo / natation + renfo doux ; guérison → reprise marche-course.
 - **Exercices** : 6 fiches renfo du livre + version kettlebell, force kettlebell, mobilité, séances spéciales (Myo Cross Max, Jerk…), avec vidéos 3D.
-- **Nutrition** : glucides par jour selon le poids, plan de course (g/h, eau, sodium).
+- **Séances de course guidées à la voix** : gammes (≤ 5 min) en début de séance, fractionné annoncé 30 s avant avec l'allure cible, écran toujours allumé.
+- **Allure à côté du RE** sur chaque séance dès qu'un test VMA est saisi.
+- **Objectifs route** : 10 km et marathon avec un temps visé → plan personnalisé (allures VDOT de Daniels, 80/20, sortie longue progressive, affûtage de 2 semaines, renfo coureur).
+- **Renfo en 20 ou 40 min** au choix.
+- **Autres sports** récurrents (ex. foot le lundi soir) dans le planning et la charge.
+- **Nutrition** : journal alimentaire (base d'aliments + aliments perso) comparé aux besoins du jour (sèche / maintien / prise), glucides selon la charge, plan de course (g/h, eau, sodium).
 - **Équipe** : programme du frère, messages, bravos (via le serveur Lumio).
 - **COROS** : export des séances vers intervals.icu, qui les envoie au calendrier COROS.
 - **Sauvegarde** : sur le téléphone + sur le serveur Lumio (compte Jellyfin) → ton plan te suit partout.

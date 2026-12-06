@@ -4,6 +4,7 @@ import { dailyCarbs, racePlan, SCIENCE_NOTES } from '../data/knowledge.js';
 import { dayLoad, LOAD_LABEL, shoppingList, weekMenus } from '../data/menus.js';
 import { CODES } from '../data/knowledge.js';
 import { addDays, monday, parse, today } from '../lib/plan.js';
+import FoodJournal from './FoodJournal.jsx';
 
 const fmtH = (h) => `${Math.floor(h)}h${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
 const LOAD_TO_CARBS = { repos: 'repos', leger: 'repos', modere: 'modere', gros: 'gros', course: 'gros' };
@@ -118,13 +119,14 @@ function Basics({ state }) {
   );
 }
 
-export default function Nutrition({ state }) {
-  const [tab, setTab] = useState('menus');
+export default function Nutrition({ state, update }) {
+  const [tab, setTab] = useState('journal');
   if (!state?.profile) return null;
   return (
     <div className="page">
       <h1 className="page-title">Nutrition</h1>
-      <Seg value={tab} onChange={setTab} options={[{ value: 'menus', label: 'Menus' }, { value: 'course', label: 'Course' }, { value: 'reperes', label: 'Repères' }]} />
+      <Seg value={tab} onChange={setTab} options={[{ value: 'journal', label: 'Journal' }, { value: 'menus', label: 'Menus' }, { value: 'course', label: 'Course' }, { value: 'reperes', label: 'Repères' }]} />
+      {tab === 'journal' && <FoodJournal state={state} update={update} />}
       {tab === 'menus' && <Menus state={state} />}
       {tab === 'course' && <Race state={state} />}
       {tab === 'reperes' && <Basics state={state} />}

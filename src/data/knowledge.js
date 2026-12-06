@@ -4,6 +4,8 @@ export const FORMATS = {
   court: { label: 'Trail court', range: '< 42 km', weeks: 12 },
   long: { label: 'Trail long', range: '42-80 km', weeks: 27 },
   ultra: { label: 'Ultra', range: '> 80 km', weeks: 27 },
+  route10: { label: '10 km route', range: '10 km', weeks: 10 },
+  marathon: { label: 'Marathon', range: '42,195 km', weeks: 16 },
 };
 
 export const LEVELS = [
@@ -33,6 +35,7 @@ export const CODES = {
   E: { label: 'Endurance', color: '#22c55e', intense: false },
   C: { label: 'Course', color: '#dc2626', intense: true },
   X: { label: 'Récup active', color: '#a3a3a3', intense: false },
+  O: { label: 'Autre sport', color: '#c084fc', intense: false },
 };
 
 export const INJURY_ZONES = [
