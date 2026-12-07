@@ -12,7 +12,7 @@ import CorosLogo from './CorosLogo.jsx';
 import WorkoutPlayer from './WorkoutPlayer.jsx';
 import RunPlayer from './RunPlayer.jsx';
 import { buildRun, runMinutes } from '../lib/run.js';
-import { paceLabel } from '../lib/paceContext.js';
+import { hillyTarget, isHilly, paceLabel } from '../lib/paceContext.js';
 import { buildWorkout, buildWorkoutFor, warmupFor, warmupMinutes, workoutMinutes } from '../lib/workout.js';
 import { parse, today } from '../lib/plan.js';
 
@@ -85,6 +85,21 @@ export default function SessionSheet({ s, state, client, corosOn, onClose, onSav
         {(s.code === 'I' || s.code === 'S') && <WorkoutChart s={s} color={c.color} height={54} className="big" />}
       </div>
 
+      {isHilly(s) && !['M', 'R', 'C'].includes(s.code) && (() => {
+        const h = hillyTarget(s);
+        return (
+          <div className="card glass hilly">
+            <b>⛰️ Avec du dénivelé, oublie l’allure au km</b>
+            <ul>
+              <li>Suis {h.hr ? <>ta <b>FC : {h.hr}</b> et </> : ''}le ressenti : tu dois pouvoir parler.</li>
+              <li>Montées : raccourcis la foulée, et <b>marche</b> dès que la pente devient raide (≈ 15 %) ou que tu passes au-dessus de la FC visée.</li>
+              <li>Descentes : relâché, petits pas rapides, sans freiner fort.</li>
+              {h.flat && <li className="muted">Sur les portions plates seulement, ça correspond à {h.flat} /km.</li>}
+            </ul>
+            <p className="muted small">Regarde plutôt la durée et le D+ que la distance : 1h20 en nature avec 300 m D+ peut faire 2 à 3 km de moins que sur route.</p>
+          </div>
+        );
+      })()}
       {s.adapted && <div className="warn">{s.adapted === 'stop' ? 'Séance remplacée à cause de ta douleur.' : s.adapted === 'reprise' ? 'Étape de reprise après douleur.' : 'Séance allégée à cause de ta douleur.'}</div>}
 
       {parts ? (

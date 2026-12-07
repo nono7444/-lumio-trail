@@ -751,3 +751,5 @@ button.warm-row > svg { margin-left: auto; flex: none; color: var(--mint); fill:
 .fj-preview { font-size: 16px; margin-top: 8px; }
 .qty { display: flex; gap: 8px; align-items: center; }
 .qty input { text-align: center; }
+.hilly ul { margin: 8px 0; padding-left: 18px; }
+.hilly li { margin: 4px 0; }

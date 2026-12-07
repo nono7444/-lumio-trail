@@ -1,5 +1,6 @@
 // Séance de course guidée à la voix : footing, gammes, fractionné, retour au calme.
-import { explain, target, vmaOf } from './explain.js';
+import { isHilly } from './paceContext.js';
+import { explain, fcMaxOf, target, vmaOf } from './explain.js';
 import { parseMain } from './intervals.js';
 import { spokenDur, spokenPace } from './voice.js';
 
@@ -37,11 +38,14 @@ export function buildRun(s, state, { gammes = true } = {}) {
   const vma = vmaOf(state);
   const ex = explain(s, state);
   const steps = [];
-  const easyPace = s.paces?.easy || footPace(s.code === 'E' ? s.re || '5-6' : '5-6', vma);
+  const hilly = isHilly(s);
+  const fcMax = fcMaxOf(state.profile);
+  const hr = target(s.re || '5-6', vma, fcMax)?.hr;
+  const easyPace = hilly ? null : s.paces?.easy || footPace(s.code === 'E' ? s.re || '5-6' : '5-6', vma);
   const foot = (nom, min, info, pace = easyPace) => steps.push({
     kind: 'run', nom, anim: 'course', sec: Math.round(min * 60), pace, info,
-    cue: pace ? `Allure ${pace} /km, en aisance respiratoire.` : 'Allure facile : tu peux parler.',
-    say: `${nom}, ${spokenDur(min * 60)}${pace ? `, allure ${sayRange(pace)}` : ', allure facile'}.`,
+    cue: pace ? `Allure ${pace} /km, en aisance respiratoire.` : hilly ? `En nature : ${hr ? `FC ${hr}, ` : ''}tu dois pouvoir parler. Marche dans les montées raides, relâche en descente.` : 'Allure facile : tu peux parler.',
+    say: `${nom}, ${spokenDur(min * 60)}${pace ? `, allure ${sayRange(pace)}` : hilly ? `, au ressenti${hr ? `, fréquence cardiaque ${hr.replace('-', ' à ').replace('bpm', '')}` : ''}. Marche dans les montées raides` : ', allure facile'}.`,
   });
   const withGammes = gammes && !s.adapted;
 

@@ -23,6 +23,7 @@ import { loadState, saveState } from './lib/storage.js';
 import { api } from './lib/server.js';
 import { toEvents } from './lib/intervals.js';
 import { setPaceVma } from './lib/paceContext.js';
+import { fcMaxOf } from './lib/explain.js';
 import { applyOtherSports } from './lib/otherSports.js';
 import { vmaOf } from './lib/explain.js';
 import { applyInjury, buildFree, buildPlan, clearInjury, extendFree, mergeHistory, returnToRun, today } from './lib/plan.js';
@@ -187,7 +188,7 @@ export default function App() {
     } catch (e) { say(e.message); }
   };
 
-  setPaceVma(vmaOf(state));
+  setPaceVma(vmaOf(state), fcMaxOf(state?.profile));
   const go = (t) => (t === 'program' ? setProgram(true) : setTab(t));
   const level = strengthOf(state).level;
   const corosOn = Boolean(links.intervals);
