@@ -51,16 +51,35 @@ export function parseMain(detail) {
   return null;
 }
 
-export function workoutText(s) {
+// Gammes (même enchaînement que la séance guidée) : 4 éducatifs de 30 s + retour en marchant, puis 2 accélérations
+const GAMMES_TXT = ['Montées de genoux', 'Talons-fesses', 'Griffés', 'Jambes tendues'];
+function gammesLines() {
+  const out = ['Gammes'];
+  for (const g of GAMMES_TXT) out.push(`- 30s ${g}`, '- 15s Z1 HR marche');
+  out.push('', '2x', '- 20s Accélération progressive', '- 25s Z1 HR marche', '');
+  return out;
+}
+export const GAMMES_MIN = 5; // durée du bloc, arrondie
+
+export function workoutText(s, { gammes = true } = {}) {
   const warm = Number((s.contenu.match(/(\d+)(?:-\d+)?'\s*(?:de\s*)?footing/) || [])[1]) || 20;
+  const withG = gammes && !s.adapted;
   const lines = [];
   if (s.code === 'E' || s.code === 'X') {
-    lines.push(`- ${Math.max(20, s.minutes || 45)}m ${zoneOf(s.re || '5-6')} HR ${s.title}`);
+    const total = Math.max(20, s.minutes || 45);
+    const run = /vélo|natation|bike/i.test(`${s.title} ${s.contenu}`);
+    if (withG && !run && total >= 25) {
+      lines.push('Échauffement', `- 6m Z2 HR Footing`, '', ...gammesLines());
+      lines.push('Corps de séance', `- ${total - 6 - GAMMES_MIN}m ${zoneOf(s.re || '5-6')} HR ${s.title}`);
+    } else lines.push(`- ${total}m ${zoneOf(s.re || '5-6')} HR ${s.title}`);
   } else if (s.code === 'R') {
     lines.push(`- ${warm}m Z2 HR Footing`);
     lines.push('', 'Renfo : voir Lumio Trail');
   } else {
-    lines.push('Échauffement', `- ${warm}m Z2 HR`, '');
+    if (withG) {
+      lines.push('Échauffement', `- ${Math.min(8, warm)}m Z2 HR Footing`, '', ...gammesLines());
+      if (warm - 8 > 2) lines.push('Fin d’échauffement', `- ${warm - 8}m Z2 HR Footing`, '');
+    } else lines.push('Échauffement', `- ${warm}m Z2 HR`, '');
     const main = parseMain(s.detail, s.re);
     if (main) {
       lines.push(`${main.reps}x`, `- ${fmt(main.on)} ${zoneOf(s.re || '7-8')} HR${main.hill ? ' côte' : ''}`, `- ${fmt(main.off)} Z1 HR récup`, '');
@@ -70,7 +89,7 @@ export function workoutText(s) {
     }
     lines.push('Retour au calme', '- 10m Z1 HR');
   }
-  return `${s.contenu}\n${s.detail ? `Niveau : ${s.detail}\n` : ''}\n${lines.join('\n')}`;
+  return `${s.contenu}\n${s.detail ? `Niveau : ${s.detail}\n` : ''}${withG && s.code !== 'R' ? 'Gammes incluses dans l’échauffement (montées de genoux, talons-fesses, griffés, jambes tendues, 2 accélérations).\n' : ''}\n${lines.join('\n')}`;
 }
 
 // Construit les séances pour intervals.icu ; l'envoi passe par le serveur Lumio (la clé y est gardée)
