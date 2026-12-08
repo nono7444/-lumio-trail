@@ -133,7 +133,7 @@ export default function App() {
 
   const makePlan = (profile, goal, old = []) => {
     if (!goal) {
-      const done = old.filter((s) => s.done);
+      const done = old.filter((s) => s.done || s.manual);
       return { goal: null, sessions: applyOtherSports([...done, ...buildFree(profile)].sort((a, b) => a.date.localeCompare(b.date)), profile), plan: { format: 'libre' } };
     }
     const plan = buildPlan(profile, goal);
@@ -171,6 +171,7 @@ export default function App() {
     setOpen(s);
     say(note || msg || (s.done ? 'Séance enregistrée 💪' : 'Séance mise à jour'));
   };
+  const addSession = (sess) => { update((st) => ({ sessions: [...st.sessions, sess].sort((a, b) => a.date.localeCompare(b.date)) })); say(sess.done ? 'Activité ajoutée ✅' : 'Activité ajoutée au planning'); };
   const moveSession = (id, date) => { update((st) => ({ sessions: st.sessions.map((x) => (x.id === id ? { ...x, date, moved: true } : x)).sort((a, b) => a.date.localeCompare(b.date)) })); setOpen(null); say('Séance déplacée'); };
 
   const replan = (profile, goal) => {
@@ -195,7 +196,7 @@ export default function App() {
   const page = {
     home: <Home state={state} onOpen={setOpen} go={go} onInjury={() => setInjuryOpen(true)} onAddGoal={() => setNewGoal(true)} onReview={setReview} />,
     race: <RacePredictor state={state} update={update} />,
-    planning: <Planning state={state} onOpen={setOpen} onMove={moveSession} onExportWeek={exportSessions} onProgram={() => setProgram(true)} corosOn={corosOn} />,
+    planning: <Planning state={state} onOpen={setOpen} onMove={moveSession} onAdd={addSession} onExportWeek={exportSessions} onProgram={() => setProgram(true)} corosOn={corosOn} />,
     library: <Library onExercise={setExercise} level={level} />,
     nutrition: <Nutrition state={state} update={update} />,
     feed: <Feed client={client} go={go} pending={pending} clearPending={() => setPending(null)} />,

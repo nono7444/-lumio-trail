@@ -3,12 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import SessionCard, { RestCard } from './SessionCard.jsx';
 import { Hero } from './Home.jsx';
 import { Icon } from './ui.jsx';
+import AddActivity from './AddActivity.jsx';
 import { BLOCS } from '../data/knowledge.js';
 import { addDays, daysBetween, monday, parse, today, weekOf } from '../lib/plan.js';
 
 const short = (s) => parse(s).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 
-export default function Planning({ state, onOpen, onMove, onExportWeek, onProgram, corosOn }) {
+export default function Planning({ state, onOpen, onMove, onAdd, onExportWeek, onProgram, corosOn }) {
   const { sessions, goal } = state;
   const t = today();
   const first = monday(sessions[0]?.date || t);
@@ -18,6 +19,7 @@ export default function Planning({ state, onOpen, onMove, onExportWeek, onProgra
   const curIdx = Math.min(count - 1, Math.max(0, Math.floor(daysBetween(first, monday(t)) / 7)));
   const [idx, setIdx] = useState(curIdx);
   const [drag, setDrag] = useState(null);
+  const [adding, setAdding] = useState(null);
   useDragLoop(drag, setDrag, (sess, date) => { if (date && date !== sess.date) onMove(sess.id, date); });
   const tabs = useRef(null);
   const mon = addDays(first, idx * 7);
@@ -52,7 +54,7 @@ export default function Planning({ state, onOpen, onMove, onExportWeek, onProgra
         <h2 className="h-count">Séances {done}/{wk.length}</h2>
         <div className="bar"><div style={{ width: `${wk.length ? (done / wk.length) * 100 : 0}%` }} /></div>
         {bloc && <p className="muted small">{wk[0]?.sousTitre || bloc.desc}</p>}
-        <p className="muted small">Pour déplacer une séance : appui long dessus (ou sur ⋮⋮), puis glisse-la sur un autre jour.</p>
+        <p className="muted small">Pour déplacer une séance : appui long dessus (ou sur ⋮⋮), puis glisse-la sur un autre jour. Le + à côté d’un jour ajoute une activité (foot, vélo…).</p>
       </div>
       {days.map((d) => {
         const list = wk.filter((s) => s.date === d);
@@ -62,7 +64,10 @@ export default function Planning({ state, onOpen, onMove, onExportWeek, onProgra
             className={`day-drop ${drag ? 'dragging' : ''} ${drag?.over === d ? 'over' : ''} ${drag?.over === d && d === drag.s.date ? 'same' : ''}`}
             data-date={d}
           >
-            <div className={`day-label ${d === t ? 'today' : ''}`}>{d === t ? "Aujourd'hui" : parse(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}</div>
+            <div className={`day-label ${d === t ? 'today' : ''}`}>
+              <span>{d === t ? "Aujourd'hui" : parse(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}</span>
+              {onAdd && <button className="day-add" onClick={() => setAdding(d)} aria-label="Ajouter une activité ce jour"><Icon name="plus" size={18} /></button>}
+            </div>
             {list.map((s) => (
               <DragItem key={s.id} s={s} onOpen={onOpen} active={d === t && !s.done} dragging={drag?.s.id === s.id} onStart={(sess, info) => setDrag({ s: sess, ...info, over: sess.date })} />
             ))}
@@ -76,6 +81,7 @@ export default function Planning({ state, onOpen, onMove, onExportWeek, onProgra
           <SessionCard s={drag.s} onOpen={() => {}} handleProps={{}} />
         </div>
       )}
+      <AddActivity date={adding} onClose={() => setAdding(null)} onAdd={(sess) => { onAdd(sess); setAdding(null); }} />
       <div className="row-btns pad">
         <button className="btn ghost" disabled={idx === 0} onClick={() => setIdx(idx - 1)}><Icon name="back" /> Semaine</button>
         <button className="btn ghost" disabled={idx >= count - 1} onClick={() => setIdx(idx + 1)}>Semaine <Icon name="next" /></button>

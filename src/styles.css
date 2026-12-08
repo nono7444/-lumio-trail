@@ -74,8 +74,10 @@ ol, ul { padding-left: 20px; line-height: 1.5; }
 .tag { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: var(--mint-dark); color: var(--mint); }
 .tag.soft { background: var(--card2); color: var(--muted); }
 .tag.warn { background: #3d2f0d; color: var(--warn); }
-.day-label { padding: 18px 20px 0; font-size: 15px; font-weight: 700; text-transform: uppercase; color: #c9cdce; }
+.day-label { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 0; font-size: 15px; font-weight: 700; text-transform: uppercase; color: #c9cdce; }
 .day-label.today { color: var(--mint); }
+.day-add { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.08); color: #c9cdce; border: 1px solid rgba(255,255,255,.12); }
+.day-add:active { transform: scale(.92); }
 
 .week-tabs { display: flex; gap: 28px; overflow-x: auto; padding: 14px 20px 0; border-bottom: 1px solid var(--line); scrollbar-width: none; background: #161718; }
 .week-tabs::-webkit-scrollbar { display: none; }

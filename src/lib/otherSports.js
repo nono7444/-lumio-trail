@@ -50,7 +50,7 @@ export function sportSession(sp, date) {
 // Remplace les séances « autre sport » à venir par celles des réglages actuels
 export function applyOtherSports(sessions, profile, from = today()) {
   const list = profile?.otherSports || [];
-  const keep = (sessions || []).filter((s) => s.code !== 'O' || s.done || s.date < from);
+  const keep = (sessions || []).filter((s) => s.code !== 'O' || !s.recurring || s.done || s.date < from);
   const last = keep.reduce((m, s) => (s.date > m ? s.date : m), from);
   const horizon = daysBetween(from, last) < 56 ? addDays(from, 56) : last;
   const out = [...keep];

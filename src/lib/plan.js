@@ -307,7 +307,7 @@ export function returnToRun(sessions, from = today()) {
 
 // Fusionne un nouveau plan avec l'historique (séances faites conservées)
 export function mergeHistory(oldSessions, plan) {
-  const done = (oldSessions || []).filter((s) => s.done);
+  const done = (oldSessions || []).filter((s) => s.done || s.manual);
   const doneIds = new Set(done.map((s) => s.id));
   return [...done, ...plan.sessions.filter((s) => !doneIds.has(s.id))].sort((a, b) => a.date.localeCompare(b.date));
 }
