@@ -6,7 +6,7 @@ import Avatar, { PhotoCropper, pickFile } from './Avatar.jsx';
 import { STRENGTH_LEVELS } from '../data/exercises.js';
 import { strengthOf } from '../lib/strength.js';
 import { LEVELS, paceZones } from '../data/knowledge.js';
-import { DAY_NAMES, today } from '../lib/plan.js';
+import { DAY_NAMES, FREE_FORMATS, freeFormatOf, today } from '../lib/plan.js';
 import OtherSportsForm from './OtherSports.jsx';
 
 const TESTS = [
@@ -121,6 +121,9 @@ export default function Profile({ state, update, onReplan, onLogout, onDeletePla
             <Field label="FC max"><input inputMode="numeric" value={p.hrMax || ''} placeholder="auto" onChange={(e) => setP({ ...p, hrMax: e.target.value })} /></Field>
           </div>
           <Field label="Niveau"><Seg value={p.level} onChange={(v) => setP({ ...p, level: v })} options={LEVELS.map((l) => ({ value: l.id, label: l.label }))} /></Field>
+          <Field label="Entretien (sans course)" hint="Hors préparation, tu suis les semaines Développement / Régénération de ce plan du livre.">
+            <Seg value={freeFormatOf(p)} onChange={(v) => setP({ ...p, freeFormat: v })} options={Object.entries(FREE_FORMATS).map(([value, label]) => ({ value, label }))} />
+          </Field>
         </div>
         <button className="btn primary big" onClick={() => { setEdit(null); onReplan(p, goal); }}>Enregistrer et recalculer le plan</button>
       </Sheet>

@@ -101,15 +101,6 @@ export function placeWeek(jours, mon, days, longDay, busy = []) {
   return placed.map((d) => (d === null ? null : addDays(mon, d)));
 }
 
-function baseWeek(n, mon, days, longDay) {
-  const jours = [
-    { c: 'E', contenu: 'Footing facile en nature RE4/6', tous: '40-50\'', re: '4-6' },
-    { c: 'R', contenu: '30\' footing RE5/6 + renfo', fiches: [['R1', 'R2', 'R3'], ['R1', 'R2', 'R3'], ['R1', 'R2', 'R3']] },
-    { c: 'E', contenu: 'Sortie longue tranquille, sentiers RE5/6', niv: ['1h-1h15', '1h15-1h30', '1h30-1h45'], re: '5-6' },
-  ];
-  return { n, bloc: 'B', jours };
-}
-
 export function buildPlan(profile, goal, startFrom = today()) {
   if (ROAD[goal.kind]) return buildRoadPlan(profile, goal, startFrom);
   const format = goal.format || formatFor(goal.distance);
@@ -131,7 +122,9 @@ export function buildPlan(profile, goal, startFrom = today()) {
   }
   const all = [];
   const startMon = addDays(raceMon, -7 * (weeks.length + base - 1));
-  const list = [...Array.from({ length: base }, (_, i) => baseWeek(i + 1, null, days, longDay)), ...weeks];
+  // Semaines avant le début du plan : entretien de la condition de base (cycle Développement / Régénération du livre)
+  const cyc = maintenanceCycle(freeFormatOf(profile));
+  const list = [...Array.from({ length: base }, (_, i) => ({ ...cyc[(cyc.length - (base % cyc.length) + i) % cyc.length], baseN: i + 1, sousTitre: 'Entretien de la condition de base (semaines du livre) avant le début du plan' })), ...weeks];
   const mountain = (Number(goal.dplus) || 0) / Math.max(1, Number(goal.distance) || 1) >= 40;
   list.forEach((w, wi) => {
     const mon = addDays(startMon, wi * 7);
@@ -142,8 +135,8 @@ export function buildPlan(profile, goal, startFrom = today()) {
       if (j.c === 'C') date = wi === list.length - 1 ? goal.date : addDays(mon, longDay);
       if (!date || date < startFrom) return;
       const fiches = j.fiches ? j.fiches[lvl] : null;
-      const id = `${w.bloc === 'B' ? 'b' : 'w'}${w.n}-${ji}`;
-      const common = { week: wi + 1, planWeek: w.bloc === 'B' ? null : w.n, bloc: w.bloc, sousTitre: w.sousTitre || null, date, done: false };
+      const id = w.baseN ? `b${w.baseN}-${ji}` : `w${w.n}-${ji}`;
+      const common = { week: wi + 1, planWeek: w.baseN ? null : w.n, bloc: w.bloc, sousTitre: w.sousTitre || null, date, done: false };
       if (j.c === 'R') {
         // Le livre met « footing + renfo » le même jour : deux séances séparées
         const foot = rangeMin(j.contenu) || 35;
@@ -175,52 +168,75 @@ export function buildPlan(profile, goal, startFrom = today()) {
 }
 
 // ——— Entraînement libre (pas d'objectif) ———
-// Principes du livre : garder au moins 1/3 de la charge pour ne pas perdre ses acquis, polariser
-// (beaucoup de facile, 1 séance intense), 3 semaines + 1 légère. On fait tourner les séances types du livre.
-const FREE_INTENSE = [
-  { title: 'Fractionné court 30/30', contenu: '20-25\' footing RE5/6 + IT 30" RE8/9 / 30" RE4/5 + 10\' RTC', niv: ['2×6 × 30"/30", 3\' footing entre séries', '2×8 × 30"/30", 3\' footing entre séries', '2×10 × 30"/30", 2\' footing entre séries'], re: '7-8', ficheLiee: null },
-  { title: 'Côtes courtes', contenu: '25\' footing RE4/5 + côtes de 30" à 5-10 % RE8/9, récup descente + 10\' RTC', niv: ['6-8 côtes', '8-10 côtes', '10-12 côtes'], re: '7-9', ficheLiee: 'I3' },
-  { title: 'Fartlek nature', contenu: '20\' footing RE5/6 + fartlek 1\' vite / 1\' souple sur sol souple + 10\' RTC', niv: ['8 × 1\'/1\'', '10 × 1\'/1\'', '12 × 1\'/1\''], re: '7-8', ficheLiee: null },
-  { title: 'Côtes longues au seuil', contenu: '25\' footing RE4/5 + montées de 4-6\' RE7/8, récup descente + 10\' RTC', niv: ['2-3 montées', '3-4 montées', '4-5 montées'], re: '7-8', ficheLiee: 'I7' },
-];
-const FREE_LONG = [['1h-1h15', '1h15-1h30', '1h30-1h45'], ['45\'-1h', '1h-1h15', '1h15-1h30']];
+// Le livre : en dehors de la préparation d'une course, on entretient la condition de base
+// (phase de développement) en gardant au moins 1/3 de la charge, par cycles de 3 semaines + 1 de régénération.
+// On reprend donc tel quel les semaines « Développement » et « Régénération » des plans du livre,
+// au niveau du coureur, en boucle. Rien n'est inventé : séances, récups et renfo sont ceux du livre.
+export const FREE_FORMATS = { court: 'Trail court', long: 'Trail long' };
+export const freeFormatOf = (profile) => profile?.freeFormat || ((LEVEL_INDEX[profile?.level] ?? 0) > 0 ? 'long' : 'court');
+export function maintenanceCycle(format) {
+  const plan = PLANS[format] || PLANS.court;
+  const firstS = plan.semaines.findIndex((w) => !['D', 'R'].includes(w.bloc));
+  return plan.semaines.slice(0, firstS < 0 ? undefined : firstS);
+}
+
+function bookWeekSessions(w, mon, wi, profile, from, idBase, extra = {}) {
+  const lvl = LEVEL_INDEX[profile.level] ?? 0;
+  const days = profile.days?.length ? profile.days : [1, 3, 5, 6];
+  const longDay = profile.longDay ?? 5;
+  const dates = placeWeek(w.jours, mon, days, longDay, busyDays(profile));
+  const out = [];
+  w.jours.forEach((j, ji) => {
+    if (j.c === 'C') return;
+    const date = dates[ji];
+    if (!date || date < from) return;
+    const detail = j.niv ? j.niv[lvl] : j.tous || null;
+    const fiches = j.fiches ? j.fiches[lvl] : null;
+    const id = `${idBase}-${ji}`;
+    const common = { week: wi + 1, planWeek: null, bloc: w.bloc, sousTitre: null, date, done: false, ...extra };
+    if (j.c === 'R') {
+      const foot = rangeMin(j.contenu) || 35;
+      out.push({ ...common, id, code: 'E', title: 'Footing facile', contenu: `${j.contenu.split('+')[0].trim()} en endurance facile`, detail: `${foot}' RE5/6`, re: '5-6', minutes: foot, fiches: null, force: null });
+      out.push({ ...common, id: `${id}-m`, code: 'M', title: 'Renfo', contenu: 'Renforcement musculaire (fiches du livre) + force kettlebell. Après le footing ou à un autre moment de la journée.', detail: null, re: null, minutes: 30, fiches, force: FORCE_SESSION });
+      return;
+    }
+    out.push({
+      ...common, id, code: j.c, title: titleOf(j), contenu: j.contenu, detail,
+      option: detail ? detail.startsWith('(option)') : false,
+      re: j.re || null, recup: j.recup || null, recupSerie: j.recupSerie || null,
+      fiches, force: null, ficheLiee: j.ficheLiee || null, testLie: j.testLie || null, mountainTip: null,
+      minutes: estimateMinutes(j, detail),
+    });
+  });
+  return out;
+}
 
 export function buildFree(profile, from = today(), weeks = 6) {
-  const lvl = LEVEL_INDEX[profile.level] ?? 0;
-  const days = profile.days?.length ? [...profile.days].sort((a, b) => a - b) : [1, 3, 5, 6];
-  const longDay = days.includes(profile.longDay) ? profile.longDay : days[days.length - 1];
-  const busy = busyDays(profile);
-  let others = days.filter((d) => d !== longDay);
-  const free = others.filter((d) => !busy.includes(d));
-  if (free.length >= 2) others = free;
-  // La séance intense va sur le jour le plus éloigné d'un sport intense
-  const far = (d) => (busy.length ? Math.min(...busy.map((b) => Math.min(Math.abs(b - d), 7 - Math.abs(b - d)))) : 9);
-  others = [...others].sort((a, b) => (far(b) >= 2) - (far(a) >= 2) || a - b);
+  const format = freeFormatOf(profile);
+  const cycle = maintenanceCycle(format);
   const start = monday(from);
   const out = [];
   for (let w = 0; w < weeks; w++) {
     const mon = addDays(start, w * 7);
-    const idx = Math.floor(daysBetween('2026-01-05', mon) / 7);
-    const light = idx % 4 === 3;
-    const bloc = light ? 'LR' : 'L';
-    const it = FREE_INTENSE[idx % FREE_INTENSE.length];
-    const id = `L${mon}`;
-    const push = (d, s) => { const date = addDays(mon, d); if (date >= from) out.push({ week: w + 1, planWeek: null, bloc, sousTitre: null, date, done: false, option: false, recup: null, recupSerie: null, testLie: null, mountainTip: null, fiches: null, force: null, ficheLiee: null, ...s }); };
-    const [d1, d2, d3] = [others[0], others[1], others[2]];
-    if (d1 !== undefined) push(d1, light
-      ? { id: `${id}-1`, code: 'E', title: 'Footing facile', contenu: 'Footing facile en nature', detail: '35-40\' RE4/5', re: '4-5', minutes: 38 }
-      : { id: `${id}-1`, code: 'I', title: it.title, contenu: it.contenu, detail: it.niv[lvl], re: it.re, ficheLiee: it.ficheLiee, minutes: 50, recup: '2-3 j' });
-    if (d2 !== undefined) {
-      push(d2, { id: `${id}-2`, code: 'E', title: 'Footing facile', contenu: 'Footing facile, route ou sentier', detail: `${light ? 30 : 40}' RE5/6`, re: '5-6', minutes: light ? 30 : 40 });
-      push(d2, { id: `${id}-2m`, code: 'M', title: 'Renfo', contenu: 'Renforcement musculaire (fiches du livre) + force kettlebell.', detail: null, re: null, minutes: 30, fiches: lvl ? ['R1', 'R2', 'R3', 'R4'] : ['R1', 'R2', 'R3'], force: FORCE_SESSION });
-    }
-    if (d3 !== undefined) push(d3, { id: `${id}-3`, code: 'X', title: 'Vélo ou footing souple', contenu: 'Endurance facile, idéalement sans impact (vélo, natation, rando).', detail: '45\'-1h RE4/5', re: '4-5', minutes: 50 });
-    push(longDay, { id: `${id}-4`, code: 'E', title: 'Sortie longue nature', contenu: 'Sortie longue en nature, allure footing, avec du dénivelé si possible', detail: FREE_LONG[light ? 1 : 0][lvl], re: '5-6', minutes: rangeMin(FREE_LONG[light ? 1 : 0][lvl]) });
+    const k = ((Math.floor(daysBetween('2026-01-05', mon) / 7) % cycle.length) + cycle.length) % cycle.length;
+    const bw = cycle[k];
+    const sousTitre = `Entretien · semaine ${bw.n} du plan ${FREE_FORMATS[format].toLowerCase()} du livre`;
+    out.push(...bookWeekSessions(bw, mon, w, profile, from, `F${mon}`, { sousTitre, free: true }));
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-// Prolonge l'entraînement libre pour avoir toujours au moins 3 semaines devant soi
+// Ancien mode libre (séances types non issues du livre) → on remplace les semaines à venir
+export function migrateFree(sessions, profile) {
+  // Les séances d'aujourd'hui (et passées) sont gardées pour ne pas changer la séance du jour
+  const from = addDays(today(), 1);
+  if (!(sessions || []).some((s) => /^L\d{4}-/.test(s.id) && !s.done && s.date >= from)) return null;
+  const keep = sessions.filter((s) => !/^L\d{4}-/.test(s.id) || s.done || s.date < from);
+  // Jamais 2 jours durs d'affilée (règle du livre) à la jonction avec la séance du jour
+  const hard = keep.filter((s) => ['I', 'S'].includes(s.code) && s.date >= today()).map((s) => s.date);
+  const fresh = buildFree(profile, from).filter((s) => !(['I', 'S'].includes(s.code) && hard.some((d) => Math.abs(daysBetween(d, s.date)) <= 1)));
+  return [...keep, ...fresh].sort((a, b) => a.date.localeCompare(b.date));
+}
 export function extendFree(sessions, profile) {
   const last = sessions.reduce((m, s) => (s.date > m ? s.date : m), '');
   if (last && daysBetween(today(), last) >= 21) return null;

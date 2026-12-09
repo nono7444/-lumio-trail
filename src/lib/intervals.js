@@ -18,6 +18,17 @@ function lowNum(s) { return Number(String(s).split('-')[0]); }
 
 // Essaie de lire le corps de séance du livre (« 8-12×30"/30" », « 5×2', r 2' », « 9 côtes de 40" »)
 export function parseMain(detail) {
+  const r = parseCore(detail);
+  if (!r || r.sets) return r;
+  // « 2×(6-7×1'), r 45", 3' entre séries » ou « 2 séries de 5-7×45"/30" »
+  const t = String(detail).replace(/\(option\)\s*/g, '');
+  const m = t.match(/^\s*(\d+)(?:-\d+)?\s*[×x]\s*\(/) || t.match(/(\d+)(?:-\d+)?\s*séries de/);
+  if (!m || Number(m[1]) < 2) return r;
+  const sr = t.match(/(\d+)'(\d+)?[^,]*?entre (?:les )?séries/);
+  return { ...r, sets: Number(m[1]), setRest: sr ? Number(sr[1]) * 60 + (sr[2] ? Number(sr[2]) : 0) : 180 };
+}
+
+function parseCore(detail) {
   if (!detail) return null;
   const t = detail.replace(/\(option\)\s*/g, '');
   // Récup entre les séries (« 3' footing RE5/6 entre séries », « 2' entre séries ») — 3' par défaut
@@ -32,7 +43,7 @@ export function parseMain(detail) {
     return { sets, setRest, reps: Math.max(1, Math.floor((Number(m[2]) * 60) / (on + off))), on, off };
   }
   // « 2×8 × 30"/30" » : 2 séries de 8 répétitions
-  m = t.match(/(\d+)\s*[×x]\s*(\d+)(?:-\d+)?\s*[×x]\s*(\d+)(['"])\s*\/\s*(\d+)(['"])/);
+  m = t.match(/(\d+)\s*[×x]\s*\(?(\d+)(?:-\d+)?\)?\s*[×x]\s*(\d+)(['"])\s*\/\s*(\d+)(['"])/);
   if (m) return { sets: Number(m[1]), setRest, reps: Number(m[2]), on: toSec(m[3], m[4]), off: toSec(m[5], m[6]) };
   m = t.match(/(\d+(?:-\d+)?)\s*[×x]\s*(\d+)(['"])(\d+)?\s*\/\s*(\d+)(['"])/);
   if (m) {

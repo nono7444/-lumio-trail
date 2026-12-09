@@ -26,7 +26,7 @@ import { setPaceVma } from './lib/paceContext.js';
 import { fcMaxOf } from './lib/explain.js';
 import { applyOtherSports } from './lib/otherSports.js';
 import { vmaOf } from './lib/explain.js';
-import { applyInjury, buildFree, buildPlan, clearInjury, extendFree, mergeHistory, returnToRun, today } from './lib/plan.js';
+import { applyInjury, buildFree, buildPlan, clearInjury, extendFree, mergeHistory, migrateFree, returnToRun, today } from './lib/plan.js';
 
 const TABS = [
   { id: 'home', icon: 'home', label: 'Accueil' },
@@ -89,7 +89,8 @@ export default function App() {
   // Entraînement libre : on prolonge automatiquement les semaines
   useEffect(() => {
     if (state?.profile && !state.goal && Array.isArray(state.sessions)) {
-      const more = extendFree(state.sessions, state.profile);
+      const base = migrateFree(state.sessions, state.profile) || state.sessions;
+      const more = extendFree(base, state.profile) || (base !== state.sessions ? base : null);
       if (more) setState((s) => ({ ...s, sessions: applyOtherSports(more, s.profile), updatedAt: new Date().toISOString() }));
     }
   }, [state?.sessions?.length, state?.goal]);
