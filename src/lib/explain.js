@@ -108,8 +108,12 @@ export function workoutBars(s) {
   const m = parseMain(s.detail || '');
   const bars = [{ min: warm, h: 0.35 }];
   if (m) {
-    const reps = Math.min(m.reps, 24);
-    for (let i = 0; i < reps; i++) { bars.push({ min: m.on / 60, h: s.code === 'S' ? 0.75 : 0.95, hill: m.hill }); if (i < reps - 1) bars.push({ min: m.off / 60, h: 0.25 }); }
+    const sets = m.sets || 1;
+    const reps = Math.min(m.reps, Math.floor(24 / sets) || 1);
+    for (let k = 0; k < sets; k++) {
+      for (let i = 0; i < reps; i++) { bars.push({ min: m.on / 60, h: s.code === 'S' ? 0.75 : 0.95, hill: m.hill }); if (i < reps - 1) bars.push({ min: m.off / 60, h: 0.25 }); }
+      if (k < sets - 1) bars.push({ min: (m.setRest || 180) / 60, h: 0.35 });
+    }
   } else {
     bars.push({ min: Math.max(15, (s.minutes || 60) - warm - 10), h: s.code === 'S' ? 0.72 : 0.85 });
   }
@@ -134,7 +138,7 @@ export function analysisTargets(s, state) {
   const ex = explain(s, state);
   const main = ex?.main || null;
   return {
-    reps: main?.reps || null,
+    reps: main ? main.reps * (main.sets || 1) : null,
     repSec: main?.on || null,
     work: ex ? numTarget(s.re || '7-8', vma, fcMax) : null,
     easy: numTarget(['E', 'X', 'L'].includes(s.code) ? (s.re || '5-6') : '5-6', vma, fcMax),

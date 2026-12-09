@@ -20,13 +20,20 @@ function lowNum(s) { return Number(String(s).split('-')[0]); }
 export function parseMain(detail) {
   if (!detail) return null;
   const t = detail.replace(/\(option\)\s*/g, '');
+  // Récup entre les séries (« 3' footing RE5/6 entre séries », « 2' entre séries ») — 3' par défaut
+  const sr = t.match(/(\d+)'(\d+)?[^,]*?entre (?:les )?séries/);
+  const setRest = sr ? Number(sr[1]) * 60 + (sr[2] ? Number(sr[2]) : 0) : 180;
   // « 2×10' de 30"/30" » : séries de X minutes en 30/30
   let m = t.match(/(\d+(?:-\d+)?)\s*[×x]\s*(\d+)(?:-\d+)?'\s*de\s*(\d+)"\s*\/\s*(\d+)"/);
   if (m) {
     const on = Number(m[3]);
     const off = Number(m[4]);
-    return { reps: lowNum(m[1]) * Math.max(1, Math.floor((Number(m[2]) * 60) / (on + off))), on, off };
+    const sets = lowNum(m[1]);
+    return { sets, setRest, reps: Math.max(1, Math.floor((Number(m[2]) * 60) / (on + off))), on, off };
   }
+  // « 2×8 × 30"/30" » : 2 séries de 8 répétitions
+  m = t.match(/(\d+)\s*[×x]\s*(\d+)(?:-\d+)?\s*[×x]\s*(\d+)(['"])\s*\/\s*(\d+)(['"])/);
+  if (m) return { sets: Number(m[1]), setRest, reps: Number(m[2]), on: toSec(m[3], m[4]), off: toSec(m[5], m[6]) };
   m = t.match(/(\d+(?:-\d+)?)\s*[×x]\s*(\d+)(['"])(\d+)?\s*\/\s*(\d+)(['"])/);
   if (m) {
     const on = toSec(m[2], m[3]) + (m[4] ? Number(m[4]) : 0);
@@ -82,7 +89,12 @@ export function workoutText(s, { gammes = true } = {}) {
     } else lines.push('Échauffement', `- ${warm}m Z2 HR`, '');
     const main = parseMain(s.detail, s.re);
     if (main) {
-      lines.push(`${main.reps}x`, `- ${fmt(main.on)} ${zoneOf(s.re || '7-8')} HR${main.hill ? ' côte' : ''}`, `- ${fmt(main.off)} Z1 HR récup`, '');
+      const sets = main.sets || 1;
+      for (let k = 1; k <= sets; k++) {
+        if (sets > 1) lines.push(`Série ${k}/${sets}`);
+        lines.push(`${main.reps}x`, `- ${fmt(main.on)} ${zoneOf(s.re || '7-8')} HR${main.hill ? ' côte' : ''}`, `- ${fmt(main.off)} Z1 HR récup`, '');
+        if (k < sets) lines.push('Récup entre les séries', `- ${fmt(main.setRest || 180)} Z2 HR footing`, '');
+      }
     } else {
       const rest = Math.max(15, (s.minutes || 60) - warm - 10);
       lines.push('Corps de séance', `- ${rest}m ${zoneOf(s.re || '7-8')} HR ${s.detail || ''}`.trim(), '');

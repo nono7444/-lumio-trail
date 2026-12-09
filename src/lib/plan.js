@@ -178,7 +178,7 @@ export function buildPlan(profile, goal, startFrom = today()) {
 // Principes du livre : garder au moins 1/3 de la charge pour ne pas perdre ses acquis, polariser
 // (beaucoup de facile, 1 séance intense), 3 semaines + 1 légère. On fait tourner les séances types du livre.
 const FREE_INTENSE = [
-  { title: 'Fractionné court 30/30', contenu: '20-25\' footing RE5/6 + IT 30" RE8/9 / 30" RE4/5 + 10\' RTC', niv: ['2×6 × 30"/30"', '2×8 × 30"/30"', '2×10 × 30"/30"'], re: '7-8', ficheLiee: null },
+  { title: 'Fractionné court 30/30', contenu: '20-25\' footing RE5/6 + IT 30" RE8/9 / 30" RE4/5 + 10\' RTC', niv: ['2×6 × 30"/30", 3\' footing entre séries', '2×8 × 30"/30", 3\' footing entre séries', '2×10 × 30"/30", 2\' footing entre séries'], re: '7-8', ficheLiee: null },
   { title: 'Côtes courtes', contenu: '25\' footing RE4/5 + côtes de 30" à 5-10 % RE8/9, récup descente + 10\' RTC', niv: ['6-8 côtes', '8-10 côtes', '10-12 côtes'], re: '7-9', ficheLiee: 'I3' },
   { title: 'Fartlek nature', contenu: '20\' footing RE5/6 + fartlek 1\' vite / 1\' souple sur sol souple + 10\' RTC', niv: ['8 × 1\'/1\'', '10 × 1\'/1\'', '12 × 1\'/1\''], re: '7-8', ficheLiee: null },
   { title: 'Côtes longues au seuil', contenu: '25\' footing RE4/5 + montées de 4-6\' RE7/8, récup descente + 10\' RTC', niv: ['2-3 montées', '3-4 montées', '4-5 montées'], re: '7-8', ficheLiee: 'I7' },

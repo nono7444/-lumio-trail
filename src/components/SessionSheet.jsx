@@ -105,14 +105,14 @@ export default function SessionSheet({ s, state, client, corosOn, onClose, onSav
       {parts ? (
         <div className="steps">
           <div className="step"><span className="step-n">1</span><div><b>Échauffement</b><p>{parts.warm}</p></div></div>
-          <div className="step main"><span className="step-n">2</span><div><b>Corps de séance</b><p>{parts.main}</p>{s.detail && <p className="detail">{s.detail}</p>}{s.recupSerie && <p className="muted small">Récup : {s.recupSerie}</p>}</div></div>
+          <div className="step main"><span className="step-n">2</span><div><b>Corps de séance</b><p>{parts.main}</p>{s.detail && <p className="detail">{s.detail}</p>}{s.recupSerie && <p className="muted small">Récup : {s.recupSerie}</p>}{!s.recupSerie && ex?.main?.sets > 1 && !/entre (les )?séries/.test(s.detail || '') && <p className="muted small">{Math.round((ex.main.setRest || 180) / 60)}' de footing tranquille entre les séries</p>}</div></div>
           {parts.cool && <div className="step"><span className="step-n">3</span><div><b>Retour au calme</b><p>{parts.cool}</p></div></div>}
         </div>
       ) : (
         <div className="card glass">
           <p>{s.contenu}</p>
           {s.detail && <p className="detail">{s.detail}</p>}
-          {s.recupSerie && <p className="muted small">Récup : {s.recupSerie}</p>}
+          {s.recupSerie && <p className="muted small">Récup : {s.recupSerie}</p>}{!s.recupSerie && ex?.main?.sets > 1 && !/entre (les )?séries/.test(s.detail || '') && <p className="muted small">{Math.round((ex.main.setRest || 180) / 60)}' de footing tranquille entre les séries</p>}
         </div>
       )}
 
