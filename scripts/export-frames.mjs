@@ -93,11 +93,11 @@ for (const [id, anim] of Object.entries(ANIMS)) {
 }
 
 // ---------- Planche latérale : couché sur le côté gauche, appui avant-bras, tête vers +x, poitrine vers +z ----------
-function sidePlank(u) {
+function sidePlank(u, hold = false) {
   const ez = (t) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, t)));
   // 0-0.18 : bassin monte ; 0.3-0.45 bras du dessus vers le plafond ; tenue ; 0.7-0.8 bras redescend ; 0.82-0.98 bassin redescend
-  const lift = u < 0.18 ? ez(u / 0.18) : u < 0.82 ? 1 : 1 - ez((u - 0.82) / 0.16);
-  const arm = u < 0.3 ? 0 : u < 0.45 ? ez((u - 0.3) / 0.15) : u < 0.7 ? 1 : u < 0.8 ? 1 - ez((u - 0.7) / 0.1) : 0;
+  const lift = hold ? 1 - 0.03 * Math.sin(2 * Math.PI * u) : u < 0.18 ? ez(u / 0.18) : u < 0.82 ? 1 : 1 - ez((u - 0.82) / 0.16);
+  const arm = hold ? 0 : u < 0.3 ? 0 : u < 0.45 ? ez((u - 0.3) / 0.15) : u < 0.7 ? 1 : u < 0.8 ? 1 - ez((u - 0.7) / 0.1) : 0;
   const r = (v) => +v.toFixed(2);
   const P = (x, y, z = 0) => [r(x), r(y), r(z)];
   const shLy = 31;
@@ -126,6 +126,12 @@ if (!only || only.includes('laterale')) {
   const cycle = 6;
   const n = cycle * fps;
   out.laterale = { fps, view: [-4, 44], zoom: 0.9, cam: { az: 30, el: 13 }, props: [], frames: Array.from({ length: n }, (_, f) => sidePlank(f / n)) };
+}
+
+if (!only || only.includes('lateraleFixe')) {
+  const fps = 12;
+  const n = 3 * fps;
+  out.lateraleFixe = { fps, view: [-4, 44], zoom: 0.9, cam: { az: 30, el: 13 }, props: [], frames: Array.from({ length: n }, (_, f) => sidePlank(f / n, true)) };
 }
 
 mkdirSync('/tmp/trail-frames', { recursive: true });

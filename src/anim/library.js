@@ -294,6 +294,13 @@ export const ANIMS = {
     ],
     { view: [-15, 60], stance: 12, flare: 1 }
   ),
+  // Tenues fixes (la position ne change pas du début à la fin, seule la respiration bouge)
+  plancheCoudes: make(
+    { hip: [0, 31], torso: 90, fN: [-86, 9], fF: [-86, 9], faN: -60, faF: -60, hN: [82, 4], hF: [80, 4], eN: -1, eF: -1 },
+    3,
+    [[0, {}], [0.5, { hip: [0, 32] }]],
+    { view: [-15, 60], stance: 12, flare: 1 }
+  ),
   squatJump: make(
     { ...ST, hN: [6, -50, 's'], hF: [4, -50, 's'], fN: [6, 5], fF: [-2, 5] },
     4.4,
@@ -375,6 +382,11 @@ ANIMS.fenteAir = noKb(ANIMS.fente, { hN: [6, -40, 's'], hF: [4, -40, 's'] });
 ANIMS.stepUpKB = { ...ANIMS.stepUp, keys: ANIMS.stepUp.keys.map((k) => ({ t: k.t, pose: { ...k.pose, kb: { at: 'hN', dy: -12 } } })) };
 ANIMS.deadbugAir = noKb(ANIMS.deadbug);
 ANIMS.pontSol = noKb(ANIMS.pont, { hN: [-26, 4], hF: [-28, 4] });
+// Planche dorsale tenue : bassin en haut tout le passage
+{
+  const top = ANIMS.pontSol.keys.find((k) => k.t > 0)?.pose || {};
+  ANIMS.pontTenu = { ...ANIMS.pontSol, cycle: 3, keys: [{ t: 0, pose: top }, { t: 0.5, pose: { ...top, hip: [top.hip?.[0] ?? -2, (top.hip?.[1] ?? 36) - 1] } }] };
+}
 
 // ——— Gammes de course et foulée (lecteur de course) ———
 // Bras de coureur : coude plié à 90°, bras opposé à la jambe
