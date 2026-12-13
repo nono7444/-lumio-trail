@@ -1,4 +1,4 @@
-name: Compiler l'IPA iOS
+name: Compiler Lumio Trail (iOS + Android)
 
 on:
   push:
@@ -94,6 +94,84 @@ jobs:
             lumio-trail-unsigned.ipa
             altstore.json
 
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Installer les dépendances
+        run: npm install --no-audit --no-fund
+
+      - name: Construire l'appli web
+        run: npm run build
+
+      - name: Créer le projet Android
+        run: npx cap add android
+
+      - name: Générer l'icône
+        continue-on-error: true
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#0c0d0d' --splashBackgroundColor '#0c0d0d'
+
+      - name: Synchroniser
+        run: npx cap sync android
+
+      - name: Réglages (version, portrait)
+        run: |
+          G=android/app/build.gradle
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" "$G"
+          M=android/app/src/main/AndroidManifest.xml
+          grep -q 'screenOrientation' "$M" || sed -i 's/<activity /<activity android:screenOrientation="portrait" /' "$M"
+          grep -E "versionCode|versionName" "$G"
+
+      - name: Compiler l'APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          # Dépôts de modules parfois injoignables depuis GitHub : jusqu'à 3 essais si c'est ça (et pas le code)
+          for i in 1 2 3; do
+            ./gradlew assembleRelease --no-daemon > gradle.log 2>&1 && break
+            grep -qE "Could not GET|Could not resolve|Connection reset|timed out|was not found in any of the following sources" gradle.log || break
+            echo "Téléchargement Gradle raté (essai $i), nouvel essai dans 45 s"; sleep 45
+          done
+          grep -q "BUILD SUCCESSFUL" gradle.log || { grep -E "What went wrong|error:|^e: " -A3 gradle.log | head -40; tail -n 60 gradle.log; exit 1; }
+          tail -n 10 gradle.log
+
+      - name: "Signer l'APK (clé fixe, les mises à jour s'installent par-dessus)"
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          IN=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$BT/zipalign" -f 4 "$IN" aligned.apk
+          "$BT/apksigner" sign --ks keystore/lumio-trail.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias lumiotrail --out lumio-trail.apk aligned.apk
+          "$BT/apksigner" verify lumio-trail.apk
+          ls -la lumio-trail.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: lumio-trail.apk
+
+  release:
+    needs: [ios, android]
+    if: always() && (needs.ios.result == 'success' || needs.android.result == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - run: ls -la out
+
       - name: Publier la release
         uses: softprops/action-gh-release@v2
         with:
@@ -101,9 +179,12 @@ jobs:
           name: Lumio Trail 1.0.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           make_latest: true
+          fail_on_unmatched_files: false
           body: |
-            Source FlareStore / SideStore : https://github.com/${{ github.repository }}/releases/latest/download/altstore.json
+            iPhone — source FlareStore / SideStore : https://github.com/${{ github.repository }}/releases/latest/download/altstore.json
             Ou installe lumio-trail-unsigned.ipa avec Sideloadly / SideStore.
+            Android — télécharge et installe : https://github.com/${{ github.repository }}/releases/latest/download/lumio-trail.apk
           files: |
-            lumio-trail-unsigned.ipa
-            altstore.json
+            out/lumio-trail-unsigned.ipa
+            out/altstore.json
+            out/lumio-trail.apk

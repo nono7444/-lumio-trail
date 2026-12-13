@@ -41,3 +41,8 @@ python3 scripts/blender/render.py [ids]
 ./scripts/blender/encode.sh
 ```
 Mouvements dans `src/anim/library.js`.
+
+
+## Android
+
+APK à chaque push sur main (même release que l'iPhone) : https://github.com/nono7444/-lumio-trail/releases/latest/download/lumio-trail.apk — signée avec la clé fixe `keystore/lumio-trail.keystore` (les mises à jour s'installent par-dessus).
