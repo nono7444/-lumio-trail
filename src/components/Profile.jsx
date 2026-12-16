@@ -124,6 +124,10 @@ export default function Profile({ state, update, onReplan, onLogout, onDeletePla
           <Field label="Entretien (sans course)" hint="Hors préparation, tu suis les semaines Développement / Régénération de ce plan du livre.">
             <Seg value={freeFormatOf(p)} onChange={(v) => setP({ ...p, freeFormat: v })} options={Object.entries(FREE_FORMATS).map(([value, label]) => ({ value, label }))} />
           </Field>
+          <Field label="Priorité (sans course)" hint="Muscu kettlebell : la course suit le livre avec une seule séance intense par semaine, et 3 séances kettlebell complètes (2 en semaine de régénération).">
+            <Seg value={p.freeFocus || ''} onChange={(v) => setP({ ...p, freeFocus: v || null, freeUntil: v ? p.freeUntil || '2027-01-04' : p.freeUntil })} options={[{ value: '', label: 'Entretien' }, { value: 'muscu', label: 'Muscu kettlebell' }]} />
+          </Field>
+          {p.freeFocus === 'muscu' && <Field label="Jusqu’au"><input type="date" value={p.freeUntil || ''} min={today()} onChange={(e) => setP({ ...p, freeUntil: e.target.value })} /></Field>}
         </div>
         <button className="btn primary big" onClick={() => { setEdit(null); onReplan(p, goal); }}>Enregistrer et recalculer le plan</button>
       </Sheet>

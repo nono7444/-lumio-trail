@@ -98,6 +98,10 @@ export const EXERCISES = {
   suitcase: { levels: ['3 × 20 m par côté', '4 × 30 m par côté', '5 × 40 m par côté, KB lourde'], cat: 'force', nom: 'Marche valise', anim: 'suitcase', dose: '4 × 30 m par côté', consignes: ['KB d’un seul côté, rester droit sans pencher.'] },
   mollets: { levels: ['3 × 15 deux jambes', '3 × 12 une jambe', '4 × 15 une jambe avec KB, descente 3 s'], cat: 'force', nom: 'Montées sur pointes', anim: 'mollets', dose: '3 × 15 (une jambe si facile)', consignes: ['Monter haut, descendre lentement (3 s).', 'Tenir une KB pour charger.'] },
 
+  // Haut du corps (bloc muscu kettlebell)
+  press: { levels: ['3 × 8 par bras, KB légère', '4 × 8 par bras', '4 × 6 par bras, KB lourde'], cat: 'force', nom: 'Développé épaule KB', anim: 'press', dose: '4 × 8 par bras', rest: 60, consignes: ['KB en position rack contre l’épaule, coude sous la KB.', 'Fessiers et abdos serrés, pousse la KB à la verticale sans cambrer.', 'Redescends lentement en rack.'] },
+  rowing: { levels: ['3 × 10 par bras', '4 × 10 par bras', '4 × 8 par bras, KB lourde'], cat: 'force', nom: 'Rowing KB un bras', anim: 'rowing', dose: '4 × 10 par bras', rest: 60, consignes: ['Main libre sur un banc ou le genou, dos plat.', 'Tire la KB vers la hanche, coude près du corps.', 'Redescends en contrôlant, sans tourner le buste.'] },
+  pompes: { levels: ['3 × 8 (mains surélevées si besoin)', '4 × 10', '4 × 15'], cat: 'force', nom: 'Pompes', anim: 'pompes', dose: '4 × 10', rest: 60, consignes: ['Mains sous les épaules, corps gainé des talons à la tête.', 'Descends la poitrine près du sol, coudes à 45°.', 'Pousse fort sans casser le gainage.'] },
   // ——— Mobilité ———
   chevilles: { levels: ['2 × 10 par côté', '2 × 12 par côté', '3 × 15 par côté'], cat: 'mobilite', nom: 'Mobilité de cheville', anim: 'chevilles', dose: '2 × 10 par côté', consignes: ['Face au mur, genou vers le mur sans décoller le talon.', 'Reculer le pied quand c’est facile.'] },
   tibias: { levels: ['2 × 15', '2 × 20', '3 × 25'], cat: 'mobilite', nom: 'Relevés de pointes', anim: 'tibias', dose: '2 × 20', consignes: ['Dos au mur, relever les pointes de pied, redescendre lentement.', 'Protège les tibias (périostite).'] },
@@ -115,6 +119,11 @@ export const EXERCISES = {
 
 // Séance « force » ajoutée aux jours de renfo (études : charges lourdes + pliométrie).
 export const FORCE_SESSION = ['goblet', 'rdl1', 'fente', 'swing', 'mollets'];
+// Bloc « muscu kettlebell » : deux séances complètes en alternance (A jambes + tirage, B fente + poussée), gainage du livre en fin.
+export const KB_FOCUS = {
+  A: { title: 'Muscu kettlebell A', kb: ['goblet', 'rowing', 'rdl1', 'press', 'swing'], noKb: ['fente', 'pompes', 'stepUpKB', 'mollets'], fiches: ['R2'] },
+  B: { title: 'Muscu kettlebell B', kb: ['fente', 'pompes', 'deadlift', 'rowing', 'suitcase', 'mollets'], noKb: ['fente', 'pompes', 'stepUpKB', 'mollets'], fiches: ['R3'] },
+};
 export const MOBILITE_SESSION = ['chevilles', 'tibias', 'etMollets', 'etHanches', 'etDos'];
 
 // Exercices conseillés par zone de blessure (renfo doux + mobilité, sans douleur).

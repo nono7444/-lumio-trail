@@ -175,7 +175,8 @@ export default function SessionSheet({ s, state, client, corosOn, onClose, onSav
       {circuit.length > 0 && (
         <>
           <div className="section-title">{s.adapted ? 'Renfo adapté à ta douleur' : `Circuit renfo · livre + ${Number(state.profile.kb) > 0 ? `kettlebell ${state.profile.kb} kg` : 'force'}`}</div>
-          {!s.adapted && s.force?.length > 0 && <p className="muted small pad">Enchaîne dans l’ordre, séries indiquées, 1 min de récup entre deux exercices. Une fiche du livre (gainage, équilibre, explosivité) puis un exercice de force : les muscles alternent, tu récupères en avançant.</p>}
+          {!s.adapted && s.kbFocus && <p className="muted small pad">Exercices kettlebell dans l’ordre, toutes les séries d’un exercice avant de passer au suivant (1 min de récup entre les séries, 45 s entre deux exercices), puis le gainage du livre. Prends une charge qui rend les 2 dernières répétitions difficiles.</p>}
+          {!s.adapted && !s.kbFocus && s.force?.length > 0 && <p className="muted small pad">Enchaîne dans l’ordre, séries indiquées. Une fiche du livre (gainage, équilibre, explosivité) puis un exercice de force : les muscles alternent, tu récupères en avançant.</p>}
           {circuit.map((x, i) => <ExerciseRow key={x.id} id={x.id} n={i + 1} tag={x.src} onOpen={onExercise} level={st.level} />)}
         </>
       )}

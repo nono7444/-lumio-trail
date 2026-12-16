@@ -27,8 +27,13 @@ const NO_KB = [['fente', 'mollets'], ['fente', 'stepUpKB', 'mollets'], ['fente',
 export function mixedCircuit(s, profile, level = 0) {
   const book = s.fiches || [];
   if (s.adapted) return book.map((id) => ({ id, src: 'livre' }));
-  if (!s.force?.length) return book.map((id) => ({ id, src: 'livre' }));
   const hasKb = Number(profile?.kb) > 0;
+  // Séance muscu kettlebell : les exercices KB d'abord, le gainage du livre à la fin
+  if (s.kbFocus) {
+    const list = hasKb ? s.kbFocus.kb : s.kbFocus.noKb;
+    return [...list.map((id) => ({ id, src: hasKb ? 'kb' : 'force' })), ...book.map((id) => ({ id, src: 'livre' }))];
+  }
+  if (!s.force?.length) return book.map((id) => ({ id, src: 'livre' }));
   const kb = (hasKb ? KB_BY_LEVEL : NO_KB)[Math.max(0, Math.min(2, level))];
   const out = [];
   for (let i = 0; i < Math.max(book.length, kb.length); i++) {

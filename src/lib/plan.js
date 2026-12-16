@@ -3,7 +3,7 @@ import court from '../data/plans-court.json' with { type: 'json' };
 import long from '../data/plans-long.json' with { type: 'json' };
 import ultra from '../data/plans-ultra.json' with { type: 'json' };
 import { CODES, formatFor } from '../data/knowledge.js';
-import { FORCE_SESSION, MOBILITE_SESSION, INJURY_EXERCISES } from '../data/exercises.js';
+import { FORCE_SESSION, KB_FOCUS, MOBILITE_SESSION, INJURY_EXERCISES } from '../data/exercises.js';
 import { busyDays } from './otherSports.js';
 import { ROAD, buildRoadPlan } from './road.js';
 
@@ -211,6 +211,40 @@ function bookWeekSessions(w, mon, wi, profile, from, idBase, extra = {}) {
   return out;
 }
 
+// Priorité « muscu kettlebell » (jusqu'à une date) : la course suit toujours la semaine du livre,
+// mais une seule séance intense est gardée (les autres deviennent des footings faciles),
+// et 3 séances de muscu kettlebell (A / B en alternance) sont placées loin des jours durs.
+export const muscuActive = (profile, mon) => profile?.freeFocus === 'muscu' && (!profile.freeUntil || mon < profile.freeUntil);
+
+function muscuWeek(list, mon, profile, wi, regen = false) {
+  const days = profile.days?.length ? profile.days : [1, 3, 5, 6];
+  let kept = false;
+  const runs = list.filter((s) => s.code !== 'M').map((s) => {
+    if (!['I', 'S'].includes(s.code)) return s;
+    if (!kept && s.code === 'I') { kept = true; return s; }
+    const minutes = Math.min(50, Math.max(35, s.minutes || 40));
+    return { ...s, code: 'E', title: 'Footing facile', contenu: 'Footing en endurance facile (bloc muscu : une seule séance intense par semaine)', detail: `${minutes}' RE5/6`, re: '5-6', minutes, recup: null, option: false, fiches: null };
+  });
+  // Pas de muscu le jour d'une séance intense, d'une sortie longue ou d'un sport intense (ex. foot),
+  // ni la veille d'une séance intense (pour l'aborder frais).
+  const quality = runs.filter((s) => s.code === 'I' || s.code === 'S').map((s) => s.date);
+  const noDay = [...quality, ...runs.filter((s) => s.code === 'E' && (s.minutes || 0) >= 70).map((s) => s.date), ...busyDays(profile).map((d) => addDays(mon, d))];
+  const cand = days.map((d) => addDays(mon, d)).sort();
+  const ok = (d) => !noDay.includes(d) && !quality.includes(addDays(d, 1));
+  const picked = [];
+  // 3 séances par semaine (2 en semaine de régénération) : d'abord espacées, sinon A et B à la suite mais jamais 3 jours de suite
+  const max = regen ? 2 : 3;
+  for (const d of cand) if (ok(d) && picked.length < max && !picked.some((p) => Math.abs(daysBetween(p, d)) < 2)) picked.push(d);
+  const triple = (d) => { const all = [...picked, d]; return all.some((p) => all.includes(addDays(p, 1)) && all.includes(addDays(p, 2))); };
+  for (const d of cand) if (ok(d) && picked.length < max && !picked.includes(d) && !triple(d)) picked.push(d);
+  const n0 = Math.floor(daysBetween('2026-01-05', mon) / 7) * 3;
+  const kb = picked.sort().map((date, j) => {
+    const f = KB_FOCUS[(n0 + j) % 2 ? 'B' : 'A'];
+    return { id: `K${date}`, code: 'M', title: f.title, contenu: 'Bloc remise en muscle : kettlebell complet (jambes, dos, épaules) + gainage du livre. Charge qui rend les 2 dernières répétitions difficiles, sans perdre la technique.', detail: null, re: '7-8', minutes: 40, fiches: f.fiches, force: f.kb, kbFocus: f, date, week: wi + 1, planWeek: null, bloc: 'D', sousTitre: null, done: false, free: true };
+  });
+  return [...runs, ...kb];
+}
+
 export function buildFree(profile, from = today(), weeks = 6) {
   const format = freeFormatOf(profile);
   const cycle = maintenanceCycle(format);
@@ -220,8 +254,13 @@ export function buildFree(profile, from = today(), weeks = 6) {
     const mon = addDays(start, w * 7);
     const k = ((Math.floor(daysBetween('2026-01-05', mon) / 7) % cycle.length) + cycle.length) % cycle.length;
     const bw = cycle[k];
-    const sousTitre = `Entretien · semaine ${bw.n} du plan ${FREE_FORMATS[format].toLowerCase()} du livre`;
-    out.push(...bookWeekSessions(bw, mon, w, profile, from, `F${mon}`, { sousTitre, free: true }));
+    const muscu = muscuActive(profile, mon);
+    const sousTitre = muscu
+      ? `Bloc muscu kettlebell${profile.freeUntil ? ` jusqu'au ${parse(profile.freeUntil).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : ''} · course : semaine ${bw.n} du livre`
+      : `Entretien · semaine ${bw.n} du plan ${FREE_FORMATS[format].toLowerCase()} du livre`;
+    let wk = bookWeekSessions(bw, mon, w, profile, from, `F${mon}`, { sousTitre, free: true });
+    if (muscu) wk = muscuWeek(wk, mon, profile, w, bw.bloc === 'R').filter((s) => s.date >= from).map((s) => ({ ...s, sousTitre }));
+    out.push(...wk);
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
